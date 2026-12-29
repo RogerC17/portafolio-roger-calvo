@@ -17,24 +17,24 @@ const home = base.endsWith('/') ? base : `${base}/`;
     <div class="hero__copy">
       <p class="hero__eyebrow hero-enter" style="--enter-delay: 0ms">Bogotá · Colombia</p>
       <h1 class="hero__title" data-hero-title>
-        <span class="hero-enter" style="--enter-delay: 0ms">Roger</span>
-        <span class="hero-enter" style="--enter-delay: 80ms">Calvo</span>
+        <span class="hero-enter" style="--enter-delay: 150ms">Roger</span>
+        <span class="hero-enter" style="--enter-delay: 230ms">Calvo</span>
       </h1>
-      <p class="hero__role hero-enter" style="--enter-delay: 160ms">{siteConfig.role}</p>
-      <p class="hero__specialties hero-enter" style="--enter-delay: 220ms">
+      <p class="hero__role hero-enter" style="--enter-delay: 350ms">{siteConfig.role}</p>
+      <p class="hero__specialties hero-enter" style="--enter-delay: 350ms">
         {siteConfig.specialties.join(' · ')}
       </p>
-      <div class="hero__actions hero-enter" style="--enter-delay: 280ms">
+      <div class="hero__actions hero-enter" style="--enter-delay: 500ms">
         <a class="btn pressable" href={`${home}#proyectos`}>Ver proyectos</a>
         <a class="btn btn--ghost pressable" href={`${home}#contacto`}>Contacto</a>
       </div>
-      <pre class="hero__terminal hero-enter" style="--enter-delay: 360ms" aria-label="Terminal de presentación" data-hero-type>
+      <pre class="hero__terminal hero-enter" style="--enter-delay: 500ms" aria-label="Terminal de presentación" data-hero-type>
         <code><span class="prompt">$</span> <span data-type-cmd></span>
 <span data-type-out></span></code>
       </pre>
     </div>
 
-    <div class="hero__visual hero-enter hero-enter--avatar" style="--enter-delay: 150ms" data-hero-avatar>
+    <div class="hero__visual hero-enter hero-enter--avatar" style="--enter-delay: 600ms" data-hero-avatar>
       <Avatar />
       <button type="button" class="hero__tilt pressable" data-tilt-toggle hidden aria-pressed="false">
         Seguir inclinación

@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "referencias" / "avatar"
 OUT = ROOT / "public" / "images" / "avatar"
 BG = (16, 24, 39)
+THRESHOLD = 36
 SIZES = (400, 640, 1024)
 POSES = {
     "izquierda": "avatar-roger-izquierda-v2.jpg",
@@ -27,21 +28,16 @@ def dist(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
 def is_navy(r: int, g: int, b: int) -> bool:
     """Fondo azul medianoche; rechaza negros/marrones del pelo y la sudadera."""
     d = dist((r, g, b), BG)
-    if d > 36:
+    if d > THRESHOLD:
         return False
-    # Muy oscuro sin tinte azul → sujeto, no fondo
     if r + g + b < 70 and b < r + 12:
         return False
-    # Marrón/piel oscura
     if r > b + 8 and g > b - 5:
         return False
     return b >= g - 2 and b >= r - 2
 
 
-def silhouette_mask(img: Image.Image) -> Image.Image:
-    rgb = img.convert("RGB")
-    w, h = rgb.size
-    px = rgb.load()
+def flood_bg(px, w: int, h: int) -> list[list[bool]]:
     bg = [[False] * w for _ in range(h)]
     q: deque[tuple[int, int]] = deque()
 
@@ -65,6 +61,53 @@ def silhouette_mask(img: Image.Image) -> Image.Image:
         push(x + 1, y)
         push(x, y - 1)
         push(x, y + 1)
+    return bg
+
+
+def fill_enclosed_navy(px, bg: list[list[bool]], w: int, h: int) -> int:
+    """Huecos navy cerrados por el sujeto → fondo (no quedan opacos)."""
+    visited = [[False] * w for _ in range(h)]
+    filled = 0
+    for y0 in range(h):
+        for x0 in range(w):
+            if bg[y0][x0] or visited[y0][x0]:
+                continue
+            r, g, b = px[x0, y0]
+            if not is_navy(r, g, b):
+                continue
+            # Componente conexa de navy no alcanzada desde el borde
+            stack = [(x0, y0)]
+            region: list[tuple[int, int]] = []
+            visited[y0][x0] = True
+            while stack:
+                x, y = stack.pop()
+                region.append((x, y))
+                for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if 0 <= nx < w and 0 <= ny < h and not visited[ny][nx] and not bg[ny][nx]:
+                        rr, gg, bb = px[nx, ny]
+                        if is_navy(rr, gg, bb):
+                            visited[ny][nx] = True
+                            stack.append((nx, ny))
+            for x, y in region:
+                bg[y][x] = True
+                filled += 1
+    return filled
+
+
+def soft_alpha(d: float) -> int:
+    """Rampa hasta transparencia total en el umbral (sin halo navy a 50%)."""
+    soft_start = THRESHOLD - 10
+    if d <= soft_start:
+        return 0
+    return int(255 * min(1.0, (d - soft_start) / 10))
+
+
+def silhouette_mask(img: Image.Image) -> Image.Image:
+    rgb = img.convert("RGB")
+    w, h = rgb.size
+    px = rgb.load()
+    bg = flood_bg(px, w, h)
+    fill_enclosed_navy(px, bg, w, h)
 
     out = Image.new("RGBA", (w, h))
     opx = out.load()
@@ -72,9 +115,7 @@ def silhouette_mask(img: Image.Image) -> Image.Image:
         for x in range(w):
             r, g, b = px[x, y]
             if bg[y][x]:
-                d = dist((r, g, b), BG)
-                # Borde suave solo en el contorno exterior navy
-                a = 0 if d < 22 else int(min(255, (d - 22) / 14 * 255))
+                a = soft_alpha(dist((r, g, b), BG))
                 opx[x, y] = (r, g, b, a)
             else:
                 opx[x, y] = (r, g, b, 255)
@@ -110,7 +151,8 @@ def head_anchor(img: Image.Image) -> tuple[float, float]:
 
 def align(img: Image.Image, size: int, anchor: tuple[float, float], target: tuple[float, float]) -> Image.Image:
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    scale = (size * 0.92) / img.height
+    # Escala por ambas dimensiones para no recortar poses anchas
+    scale = min((size * 0.92) / img.height, (size * 0.92) / img.width)
     nw, nh = max(1, int(img.width * scale)), max(1, int(img.height * scale))
     resized = img.resize((nw, nh), Image.Resampling.LANCZOS)
     x = int(target[0] - anchor[0] * scale)
@@ -134,7 +176,6 @@ def main() -> None:
     target = (side * 0.5, side * 0.28)
     for key, im in cut.items():
         aligned = align(im, side, anchors[key], target)
-        # Comprobar opacidad en zona de pecho/pelo
         sample = aligned.resize((64, 64), Image.Resampling.NEAREST)
         sp = sample.load()
         dark_clear = sum(

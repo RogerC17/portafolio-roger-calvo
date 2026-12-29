@@ -71,7 +71,7 @@ export const projects: Project[] = [
     slug: 'eric-montiel',
     title: 'Eric Montiel · portafolio de tatuajes',
     short:
-      'Propuesta visual 0.17: portafolio de Eric Montiel, tatuador en Bogotá (blackwork e ilustrativo), en HTML, CSS y JavaScript.',
+      'Portafolio de Eric Montiel, tatuador en Bogotá (blackwork e ilustrativo), en HTML, CSS y JavaScript.',
     role: 'Diseño e implementación front-end',
     year: '2026',
     stack: ['HTML', 'CSS', 'JavaScript'],

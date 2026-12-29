@@ -9,6 +9,54 @@ function escapeHtml(s: string) {
     .replaceAll('"', '&quot;');
 }
 
+/** Scramble tipo CRT Dive: 0/1 → carácter (0.3 s, revealDelay 0.2). */
+async function scrambleText(el: HTMLElement, text: string, stagger = 0.015) {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) {
+    el.textContent = text;
+    return;
+  }
+  const chars = [...text];
+  el.textContent = '';
+  const spans = chars.map((ch) => {
+    const s = document.createElement('span');
+    s.dataset.o = ch;
+    s.textContent = ch === ' ' ? ' ' : '0';
+    s.style.opacity = '0';
+    el.appendChild(s);
+    return s;
+  });
+
+  try {
+    const { default: gsap } = await import('gsap');
+    spans.forEach((s, i) => {
+      const original = s.dataset.o ?? '';
+      gsap.to(s, {
+        opacity: 1,
+        duration: 0.15,
+        delay: i * stagger,
+        onStart: () => {
+          if (original === ' ' || original === '\n') {
+            s.textContent = original;
+            return;
+          }
+          let ticks = 0;
+          const id = window.setInterval(() => {
+            s.textContent = Math.random() > 0.5 ? '1' : '0';
+            ticks += 1;
+            if (ticks > 4) {
+              window.clearInterval(id);
+              s.textContent = original;
+            }
+          }, 40);
+        },
+      });
+    });
+  } catch {
+    el.textContent = text;
+  }
+}
+
 export function initTerminal() {
   const root = document.querySelector<HTMLElement>('[data-terminal]');
   if (!root) return;
@@ -25,27 +73,30 @@ export function initTerminal() {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let demoPlayed = false;
 
-  const print = async (html: string) => {
+  const print = async (html: string, scramble = false) => {
     const p = document.createElement('p');
-    p.innerHTML = html;
-    p.style.opacity = '0';
-    p.style.transform = 'translateY(6px)';
-    output.appendChild(p);
+    if (scramble && !html.includes('<')) {
+      output.appendChild(p);
+      await scrambleText(p, html);
+    } else {
+      p.innerHTML = html;
+      p.style.opacity = '0';
+      p.style.transform = 'translateY(6px)';
+      output.appendChild(p);
+      if (reduce) {
+        p.style.opacity = '1';
+        p.style.transform = 'none';
+      } else {
+        try {
+          const { default: gsap } = await import('gsap');
+          gsap.to(p, { opacity: 1, y: 0, duration: 0.16, ease: 'power2.out', overwrite: 'auto' });
+        } catch {
+          p.style.opacity = '1';
+          p.style.transform = 'none';
+        }
+      }
+    }
     output.scrollTop = output.scrollHeight;
-
-    if (reduce) {
-      p.style.opacity = '1';
-      p.style.transform = 'none';
-      return;
-    }
-
-    try {
-      const { default: gsap } = await import('gsap');
-      gsap.to(p, { opacity: 1, y: 0, duration: 0.16, ease: 'power2.out', overwrite: 'auto' });
-    } catch {
-      p.style.opacity = '1';
-      p.style.transform = 'none';
-    }
   };
 
   const run = (raw: string) => {
@@ -71,7 +122,7 @@ export function initTerminal() {
         );
         return;
       case 'stack':
-        void print(escapeHtml(stack.join(' · ')));
+        void print(stack.join(' · '), true);
         return;
       case 'contacto': {
         if (!contacts.length) {
@@ -113,7 +164,6 @@ export function initTerminal() {
     });
   });
 
-  // Auto-demo: escribir help al entrar en vista
   const typeAndRun = (cmd: string, msPerChar = 40) =>
     new Promise<void>((resolve) => {
       if (reduce) {
@@ -149,21 +199,39 @@ export function initTerminal() {
   );
   io.observe(root);
 
-  // CRT scan strip pause fuera de pantalla
+  // CRT: barrido 7 s + flicker (pausados fuera de pantalla)
   const scan = root.querySelector<HTMLElement>('[data-term-scan]');
-  if (scan && !reduce) {
+  const flicker = root.querySelector<HTMLElement>('[data-term-flicker]');
+  if (!reduce) {
     void import('gsap').then(({ default: gsap }) => {
-      const tween = gsap.to(scan, {
-        yPercent: 120,
-        duration: 6,
-        ease: 'none',
-        repeat: -1,
-        paused: true,
-      });
+      const tweens: gsap.core.Tween[] = [];
+      if (scan) {
+        tweens.push(
+          gsap.to(scan, {
+            yPercent: 160,
+            duration: 7,
+            ease: 'none',
+            repeat: -1,
+            paused: true,
+          }),
+        );
+      }
+      if (flicker) {
+        tweens.push(
+          gsap.to(flicker, {
+            opacity: 0.7,
+            duration: 0.08,
+            yoyo: true,
+            repeat: -1,
+            repeatDelay: 2.8,
+            paused: true,
+            ease: 'none',
+          }),
+        );
+      }
       const scanIo = new IntersectionObserver(
         ([e]) => {
-          if (e?.isIntersecting) tween.play();
-          else tween.pause();
+          tweens.forEach((t) => (e?.isIntersecting ? t.play() : t.pause()));
         },
         { threshold: 0.1 },
       );

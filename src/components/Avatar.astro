@@ -39,9 +39,10 @@ const poses = [
           height="640"
           alt={pose.alt}
           decoding="async"
+          loading="eager"
           {...(pose.key === 'front'
             ? { fetchpriority: 'high' as const }
-            : { loading: 'lazy' as const })}
+            : { fetchpriority: 'low' as const })}
         />
       ))
     }

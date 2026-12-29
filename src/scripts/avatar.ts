@@ -5,12 +5,20 @@ export function initAvatar() {
   if (!root) return;
 
   const poses = {
-    left: root.querySelector<HTMLElement>('[data-pose="left"]'),
-    front: root.querySelector<HTMLElement>('[data-pose="front"]'),
-    right: root.querySelector<HTMLElement>('[data-pose="right"]'),
+    left: root.querySelector<HTMLImageElement>('[data-pose="left"]'),
+    front: root.querySelector<HTMLImageElement>('[data-pose="front"]'),
+    right: root.querySelector<HTMLImageElement>('[data-pose="right"]'),
   };
 
   if (!poses.left || !poses.front || !poses.right) return;
+
+  // Precarga poses laterales antes de activarlas
+  [poses.left, poses.right].forEach((img) => {
+    if (!img.complete) {
+      const pre = new Image();
+      pre.src = img.currentSrc || img.src;
+    }
+  });
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -23,6 +31,13 @@ export function initAvatar() {
 
   const setPose = (next: Pose) => {
     if (next === current) return;
+    const img = poses[next];
+    if (img && !img.complete) {
+      img.addEventListener('load', () => setPose(next), { once: true });
+      // Forzar decode si el navegador lo permite
+      void img.decode?.().then(() => setPose(next)).catch(() => setPose(next));
+      return;
+    }
     current = next;
     (Object.keys(poses) as Pose[]).forEach((key) => {
       poses[key]?.classList.toggle('is-active', key === next);
@@ -44,7 +59,32 @@ export function initAvatar() {
     else delete document.documentElement.dataset.avatarBusy;
   };
 
-  // Escrito: cursor
+  // Magnet (3D Jack): padding 150, strength 3, 0.3s ease-out / 0.6s ease-in-out
+  const magnetHost = document.querySelector<HTMLElement>('[data-hero-avatar]') ?? root;
+  let magnetOn = false;
+  const applyMagnet = (clientX: number, clientY: number) => {
+    const rect = magnetHost.getBoundingClientRect();
+    const pad = 150;
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const near =
+      clientX > rect.left - pad &&
+      clientX < rect.right + pad &&
+      clientY > rect.top - pad &&
+      clientY < rect.bottom + pad;
+    if (near) {
+      magnetOn = true;
+      magnetHost.style.transition = 'transform 0.3s ease-out';
+      magnetHost.style.transform = `translate3d(${dx / 3}px, ${dy / 3}px, 0)`;
+    } else if (magnetOn) {
+      magnetOn = false;
+      magnetHost.style.transition = 'transform 0.6s ease-in-out';
+      magnetHost.style.transform = 'translate3d(0, 0, 0)';
+    }
+  };
+
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   if (finePointer.matches) {
     window.addEventListener(
@@ -53,15 +93,18 @@ export function initAvatar() {
         if (dragging || scrollPoseLock) return;
         pendingX = e.clientX / window.innerWidth;
         if (!raf) raf = requestAnimationFrame(flush);
+        applyMagnet(e.clientX, e.clientY);
       },
       { passive: true },
     );
     document.documentElement.addEventListener('pointerleave', () => {
       if (!dragging) setPose('front');
+      magnetHost.style.transition = 'transform 0.6s ease-in-out';
+      magnetHost.style.transform = 'translate3d(0, 0, 0)';
+      magnetOn = false;
     });
   }
 
-  // Táctil / arrastre horizontal (touch-action: pan-y en CSS)
   let startX = 0;
   let startY = 0;
   let activePointer: number | null = null;
@@ -112,7 +155,6 @@ export function initAvatar() {
   root.addEventListener('pointerup', endDrag);
   root.addEventListener('pointercancel', endDrag);
 
-  // Scroll: pose según avance del hero
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   if (hero) {
     const onScroll = () => {
@@ -129,7 +171,6 @@ export function initAvatar() {
     onScroll();
   }
 
-  // Mirada ocasional
   window.addEventListener('avatar:glance', () => {
     if (dragging || document.documentElement.dataset.avatarBusy) return;
     const side: Pose = Math.random() > 0.5 ? 'left' : 'right';
@@ -139,7 +180,6 @@ export function initAvatar() {
     }, 700);
   });
 
-  // Asentimiento al terminar escritura del hero
   window.addEventListener('hero:typed', async () => {
     try {
       const { default: gsap } = await import('gsap');
@@ -155,7 +195,6 @@ export function initAvatar() {
     }
   });
 
-  // Inclinación opcional (nunca al cargar)
   const tiltBtn = document.querySelector<HTMLButtonElement>('[data-tilt-toggle]');
   if (tiltBtn && typeof DeviceOrientationEvent !== 'undefined') {
     let tiltOn = false;

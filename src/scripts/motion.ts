@@ -266,12 +266,12 @@ export async function initMotion() {
     });
 
     const featured = bento.querySelector<HTMLElement>('.project-card--featured');
-    const others = bento.querySelectorAll<HTMLElement>(
-      '[data-project-card]:not(.project-card--featured)',
+    const others = Array.from(
+      bento.querySelectorAll<HTMLElement>('[data-project-card]:not(.project-card--featured)'),
     );
 
-    if (featured && others.length) {
-      // Morph de mosaico ligado al scroll (ease emphasized / io)
+    // Morph de mosaico ligado al scroll (con o sin featured)
+    if (featured || others.length) {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: bento,
@@ -281,12 +281,14 @@ export async function initMotion() {
         },
       });
 
-      tl.fromTo(
-        featured,
-        { scale: 1, y: 0 },
-        { scale: 0.97, y: -12, duration: 1, ease: 'power2.inOut' },
-        0,
-      );
+      if (featured) {
+        tl.fromTo(
+          featured,
+          { scale: 1, y: 0 },
+          { scale: 0.97, y: -12, duration: 1, ease: 'power2.inOut' },
+          0,
+        );
+      }
 
       others.forEach((card, i) => {
         tl.fromTo(
