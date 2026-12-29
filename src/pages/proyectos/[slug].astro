@@ -62,64 +62,58 @@ const description = project.short;
         </div>
       </header>
 
-      <figure class="case__cover" data-case-media>
+      <figure class="case__cover case__enter" data-case-media>
         <img
-          src={`${base}images/projects/${project.slug}-960.webp`}
-          srcset={`${base}images/projects/${project.slug}-640.webp 640w, ${base}images/projects/${project.slug}-960.webp 960w`}
-          sizes="(max-width: 900px) 100vw, 960px"
+          data-case-img
+          src={`${base}images/projects/${project.shots[0]?.src ?? `${project.slug}-960.webp`}`}
           width="960"
           height="600"
-          alt={`Vista del proyecto ${project.title}`}
+          alt={project.shots[0]?.alt ?? `Vista del proyecto ${project.title}`}
           loading="eager"
           decoding="async"
         />
-        <div class="case__lens" data-case-lens aria-hidden="true"></div>
+        <div
+          class="case__lens"
+          data-case-lens
+          aria-hidden="true"
+          style={`background-image: url('${base}images/projects/${project.shots[0]?.src ?? `${project.slug}-960.webp`}')`}
+        ></div>
         <button type="button" class="case__detail-btn" data-case-detail>
           Ver detalle
         </button>
       </figure>
 
-      <section class="case__block">
+      <section class="case__block case__enter">
         <h2>Contexto y objetivo</h2>
         <p>{project.context}</p>
       </section>
 
-      <section class="case__block">
+      <section class="case__block case__enter">
         <h2>Proceso</h2>
         <ol>
           {project.process.map((step) => <li>{step}</li>)}
         </ol>
       </section>
 
-      <section class="case__block">
+      <section class="case__block case__enter">
         <h2>Solución</h2>
-        <p>
-          La solución se concentra en una experiencia usable en el navegador, con el stack
-          {` ${project.stack.join(', ')}`}, publicada de forma estática cuando aplica.
-        </p>
+        <p>Capturas del proyecto ({project.stack.join(', ')}):</p>
         <div class="case__gallery">
-          <figure>
-            <img
-              src={`${base}images/projects/${project.slug}-640.webp`}
-              width="640"
-              height="400"
-              alt={`Detalle visual de ${project.title}`}
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>Composición visual del caso.</figcaption>
-          </figure>
-          <figure>
-            <img
-              src={`${base}images/projects/${project.slug}-960.webp`}
-              width="960"
-              height="600"
-              alt={`Otra vista de ${project.title}`}
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>Vista ampliada para revisar tipografía y contraste.</figcaption>
-          </figure>
+          {
+            project.shots.map((shot) => (
+              <figure>
+                <img
+                  src={`${base}images/projects/${shot.src}`}
+                  width="960"
+                  height="600"
+                  alt={shot.alt}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption>{shot.caption}</figcaption>
+              </figure>
+            ))
+          }
         </div>
       </section>
 
@@ -160,6 +154,7 @@ const description = project.short;
   import { initTheme } from '../../scripts/theme';
   import { initHeader } from '../../scripts/header';
 
+  document.documentElement.classList.add('js');
   initTheme();
   initHeader();
 
@@ -169,7 +164,21 @@ const description = project.short;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
 
+  // Entrada de página (fundido lateral suave)
+  if (!reduce) {
+    document.querySelectorAll<HTMLElement>('.case__enter').forEach((el, i) => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateX(24px)';
+      window.setTimeout(() => {
+        el.style.transition = 'opacity 700ms cubic-bezier(0.16, 1, 0.3, 1), transform 700ms cubic-bezier(0.16, 1, 0.3, 1)';
+        el.style.opacity = '1';
+        el.style.transform = 'none';
+      }, 60 + i * 70);
+    });
+  }
+
   if (media && lens) {
+    const img = media.querySelector<HTMLImageElement>('[data-case-img]');
     if (touch || reduce) {
       lens.style.display = 'none';
       detailBtn?.addEventListener('click', () => {
@@ -184,16 +193,14 @@ const description = project.short;
         lens.style.opacity = '1';
         lens.style.left = `${x}%`;
         lens.style.top = `${y}%`;
-        const img = media.querySelector('img');
-        if (img) {
-          img.style.transformOrigin = `${x}% ${y}%`;
-          img.style.transform = 'scale(1.35)';
-        }
+        // Lupa: muestra un recorte ampliado (no escala toda la imagen)
+        lens.style.backgroundPosition = `${x}% ${y}%`;
+        lens.style.backgroundSize = '220%';
+        if (img) img.style.filter = 'brightness(0.92)';
       });
       media.addEventListener('pointerleave', () => {
         lens.style.opacity = '0';
-        const img = media.querySelector('img');
-        if (img) img.style.transform = 'scale(1)';
+        if (img) img.style.filter = '';
       });
     }
   }
@@ -260,24 +267,28 @@ const description = project.short;
 
   .case__cover img {
     width: 100%;
-    transition: transform 300ms var(--ml-ease-standard);
+    transition: filter 160ms var(--ml-ease-standard);
   }
 
   .case__cover.is-zoomed img {
-    transform: scale(1.25);
+    transform: scale(1.2);
+    transform-origin: center;
   }
 
   .case__lens {
     position: absolute;
-    width: 120px;
-    height: 120px;
-    margin: -60px 0 0 -60px;
-    border: 2px solid #8ff0ce;
+    width: 140px;
+    height: 140px;
+    margin: -70px 0 0 -70px;
+    border: 2px solid var(--ml-detail);
     border-radius: 50%;
     pointer-events: none;
     opacity: 0;
-    box-shadow: 0 0 0 1px rgb(16 24 39 / 0.4);
+    background-repeat: no-repeat;
+    background-color: var(--ml-surface);
+    box-shadow: 0 0 0 1px rgb(16 24 39 / 0.35);
     transition: opacity 160ms var(--ml-ease-standard);
+    z-index: 2;
   }
 
   .case__detail-btn {

@@ -1,6 +1,4 @@
-type Pose = 'left' | 'front' | 'right';
-
-const HYSTERESIS = 0.03;
+import { poseFromX, type Pose } from './pose';
 
 export function initAvatar() {
   const root = document.querySelector<HTMLElement>('[data-avatar]');
@@ -29,20 +27,6 @@ export function initAvatar() {
     });
   };
 
-  const poseFromX = (xNorm: number): Pose => {
-    if (current === 'left') {
-      if (xNorm > 0.38 + HYSTERESIS) return xNorm > 0.62 + HYSTERESIS ? 'right' : 'front';
-      return 'left';
-    }
-    if (current === 'right') {
-      if (xNorm < 0.62 - HYSTERESIS) return xNorm < 0.38 - HYSTERESIS ? 'left' : 'front';
-      return 'right';
-    }
-    if (xNorm < 0.38 - HYSTERESIS) return 'left';
-    if (xNorm > 0.62 + HYSTERESIS) return 'right';
-    return 'front';
-  };
-
   setPose('front');
 
   if (reduce || touch) return;
@@ -50,7 +34,7 @@ export function initAvatar() {
   const flush = () => {
     raf = 0;
     if (pendingX === null) return;
-    setPose(poseFromX(pendingX));
+    setPose(poseFromX(pendingX, current));
     pendingX = null;
   };
 

@@ -1,5 +1,11 @@
 export type ProjectFilter = 'frontend' | 'fullstack' | 'ar';
 
+export type ProjectShot = {
+  src: string;
+  alt: string;
+  caption: string;
+};
+
 export type Project = {
   slug: string;
   title: string;
@@ -17,6 +23,7 @@ export type Project = {
   challenges: { challenge: string; resolution: string }[];
   outcome: string;
   learnings: string[];
+  shots: ProjectShot[];
 };
 
 export const projects: Project[] = [
@@ -24,144 +31,153 @@ export const projects: Project[] = [
     slug: 'que-merengon',
     title: '¡Qué Merengón!',
     short:
-      'Sitio web interactivo para una marca de postres de Manizales: identidad, armador de combos y pedido por WhatsApp.',
+      'Identidad visual y sitio interactivo para ¡Qué Merengón! (Manizales): carrusel en arco, capas al scroll, carta 3D, combo y pedido por WhatsApp.',
     role: 'Diseño e implementación front-end',
-    year: '2025',
+    year: '2026',
     stack: ['HTML', 'CSS', 'JavaScript', 'Vite'],
     filters: ['frontend'],
     repo: 'https://github.com/RogerC17/que-merengon-web',
     demo: 'https://rogerc17.github.io/que-merengon-web/',
     featured: true,
-    coverHue: '#5146C8',
+    coverHue: '#53283C',
     context:
-      'La marca necesitaba una presencia web que transmitiera dulzura y movimiento, no solo un menú estático. El objetivo era mostrar productos, combinar sabores y facilitar el pedido sin fricción, desde el navegador hasta WhatsApp.',
+      'Sitio público documentado en el README del repo: identidad y experiencia web para la marca de postres ¡Qué Merengón! en Manizales, con carta en COP y envío del pedido por WhatsApp.',
     process: [
-      'Definí una identidad visual cálida y un layout con secciones ligadas al scroll para guiar el recorrido del visitante.',
-      'Construí un carrusel en arco y tarjetas 3D con CSS y JavaScript vanilla, priorizando fluidez en dispositivos móviles.',
-      'Implementé un armador de combos que acumula la selección y abre WhatsApp con el mensaje del pedido ya armado.',
-      'Empaqueté el proyecto con Vite para desarrollo local y despliegue estático en GitHub Pages.',
+      'Estructura en cuatro secciones (`#sabores`, `#capas`, `#carta`, `#combo`) más nav y carrito lateral (`index.html`).',
+      'Interacciones en `src/main.js`: carrusel en arco con arrastre, flechas, puntos y autoplay; revelado circular de color; scroll de «Capas de felicidad»; tilt 3D en tarjetas; armador de combo y carrito.',
+      'Carta y precios en `src/data.js`; tokens de marca en `src/tokens.css`; empaquetado con Vite (`base: "./"`) para hosting estático.',
     ],
     challenges: [
       {
-        challenge: 'Mantener el carrusel en arco legible y usable en pantallas pequeñas.',
+        challenge: 'Configurar el destino de WhatsApp sin hardcodear un número en el HTML.',
         resolution:
-          'Ajusté breakpoints, gestos táctiles y tamaños de tarjeta para que el arco se aplane en móvil sin perder la sensación de movimiento.',
-      },
-      {
-        challenge: 'Conectar el armador de combos con WhatsApp sin backend.',
-        resolution:
-          'Serialicé la selección en un mensaje de texto y usé el esquema de URL de WhatsApp para abrir el chat con el pedido listo.',
+          'El README indica cambiar `WHATSAPP_NUMBER` en `src/data.js` (formato internacional sin `+`). Si queda vacío, WhatsApp abre para elegir el chat.',
       },
     ],
     outcome:
-      'Un sitio público, interactivo y autocontenido que presenta la marca y convierte la visita en un pedido conversacional.',
+      'Demo publicada en GitHub Pages con HTML, CSS y JavaScript (Vite), sin frameworks de UI.',
     learnings: [
-      'Las interacciones con CSS y JS bien medidas pueden sostener una experiencia “de producto” sin frameworks pesados.',
-      'El pedido por WhatsApp funciona bien cuando el mensaje llega completo y sin ambigüedad.',
+      'Separar carta (`data.js`) de interacciones (`main.js`) facilita actualizar precios sin tocar la lógica.',
+      '`base: "./"` en Vite permite servir `dist/` en Pages u otro host estático.',
+    ],
+    shots: [
+      { src: 'que-merengon-1.webp', alt: 'Hero con carrusel en arco de sabores', caption: 'Hero · carrusel en arco (`#sabores`).' },
+      { src: 'que-merengon-2.webp', alt: 'Sección Capas de felicidad ligada al scroll', caption: 'Capas de felicidad · scroll (`#capas`).' },
+      { src: 'que-merengon-3.webp', alt: 'Tarjetas de la carta con efecto 3D', caption: 'La carta · tarjetas 3D (`#carta`).' },
+      { src: 'que-merengon-4.webp', alt: 'Armador de combo de tres sabores', caption: 'Arma tu combo (`#combo`).' },
     ],
   },
   {
     slug: 'eric-montiel',
     title: 'Eric Montiel · portafolio de tatuajes',
     short:
-      'Propuesta visual de portafolio para un tatuador de Bogotá, enfocado en blackwork e ilustrativo.',
+      'Propuesta visual 0.17: portafolio de Eric Montiel, tatuador en Bogotá (blackwork e ilustrativo), en HTML, CSS y JavaScript.',
     role: 'Diseño e implementación front-end',
-    year: '2025',
+    year: '2026',
     stack: ['HTML', 'CSS', 'JavaScript'],
     filters: ['frontend'],
     repo: 'https://github.com/RogerC17/eric-montiel-portafolio',
     demo: 'https://rogerc17.github.io/eric-montiel-portafolio/',
     coverHue: '#1A2436',
     context:
-      'Hacía falta una vitrina digital que respetara el contraste del blackwork y dejara protagonismo a las piezas, con una navegación clara entre estilos y contacto directo.',
+      'El `index.html` del repo lo presenta como propuesta visual para Eric Montiel, tatuador en Bogotá, con recorrido por el estudio y portafolio de obras en blackwork e ilustrativo.',
     process: [
-      'Propuse una composición oscura, tipografía fuerte y una galería que prioriza la imagen sobre el texto.',
-      'Organicé las piezas por enfoque visual (blackwork e ilustrativo) para facilitar el recorrido.',
-      'Implementé la interfaz en HTML, CSS y JavaScript sin dependencias de build, lista para Pages.',
+      'Sitio estático: `index.html`, `css/styles.css` y `js/`, sin bundler.',
+      'Secciones en el HTML: hero, recorrido por el estudio (`#recorrido`) con obras reales, portafolio (`#portafolio`) e Instagram `@ericxmontiel`, pasos y contacto.',
+      'Assets en WebP (`assets/obras`, `assets/recorrido`) con `loading="lazy"` fuera del hero.',
     ],
     challenges: [
       {
-        challenge: 'Equilibrar impacto visual y carga de imágenes de alta resolución.',
+        challenge: 'Mostrar un recorrido visual con varias obras sin un framework.',
         resolution:
-          'Usé tamaños responsivos y carga diferida fuera del primer pantallazo para no penalizar el LCP.',
+          'El recorrido y el portafolio viven en HTML/CSS/JS del propio repo, con imágenes WebP y secciones ancladas.',
       },
     ],
     outcome:
-      'Una propuesta de portafolio publicada que comunica el estilo del tatuador y deja vía abierta a iterar con más piezas o reserva.',
+      'Demo pública en GitHub Pages (`has_pages` activo en el repositorio).',
     learnings: [
-      'En portafolios de artistas, la retícula y el contraste pesan más que los efectos.',
-      'Menos dependencias facilita el mantenimiento cuando el contenido cambia a menudo.',
+      'Un portafolio de artista puede sostenerse en estáticos si la jerarquía de secciones y el peso de las imágenes están claros en el markup.',
+    ],
+    shots: [
+      { src: 'eric-montiel-1.webp', alt: 'Hero del portafolio de Eric Montiel', caption: 'Hero de la propuesta visual.' },
+      { src: 'eric-montiel-2.webp', alt: 'Recorrido por el estudio', caption: 'Recorrido (`#recorrido`).' },
+      { src: 'eric-montiel-3.webp', alt: 'Portafolio de obras', caption: 'Portafolio (`#portafolio`).' },
     ],
   },
   {
     slug: 'guia-cultural-ar',
     title: 'Guía Cultural AR · demo',
     short:
-      'Demo web de una guía cultural con realidad aumentada: archivos estáticos, audio y objetivos.',
+      'Demo web estática de una guía cultural en realidad aumentada: audio, avatares, contenido, objetivos y QR.',
     role: 'Prototipo front-end / experiencia AR en web',
-    year: '2024',
+    year: '2026',
     stack: ['HTML', 'CSS', 'JavaScript', 'Three.js'],
     filters: ['frontend', 'ar'],
     repo: 'https://github.com/RogerC17/guia-cultural-ar-demo',
     demo: 'https://rogerc17.github.io/guia-cultural-ar-demo/',
     coverHue: '#726BFF',
     context:
-      'Quería demostrar cómo una guía cultural puede enriquecerse con capas de realidad aumentada en el navegador, sin app nativa, usando marcadores y contenido estático.',
+      'Descripción del repo: demo web de guía cultural en realidad aumentada, solo archivos estáticos. Incluye `audio/`, `avatars/`, `content/`, `targets/`, `qr/` y `objetivo.html`.',
     process: [
-      'Monté una demo con recursos estáticos (modelos, audio y objetivos) servidos desde GitHub Pages.',
-      'Conecté la cámara del dispositivo con la detección de marcadores para superponer información cultural.',
-      'Documenté el flujo para que cualquiera pueda abrir la demo y probarla en un entorno controlado.',
+      'Entrada en `index.html` (app empaquetada en `assets/` con módulo que carga Three.js).',
+      '`objetivo.html` muestra la imagen objetivo AR de la Parroquia Inmaculada Concepción (Cajicá) desde `targets/`.',
+      'Despliegue estático en GitHub Pages (`.nojekyll`).',
     ],
     challenges: [
       {
-        challenge: 'Compatibilidad de cámara y sensores entre navegadores móviles.',
+        challenge: 'La experiencia AR depende de cámara e imagen objetivo en el dispositivo.',
         resolution:
-          'Acoté la demo a flujos HTTPS, permisos explícitos y fallbacks cuando la AR no está disponible.',
-      },
-      {
-        challenge: 'Mantener el peso de assets bajo para una primera carga usable.',
-        resolution:
-          'Prioricé formatos ligeros y una estructura de carpetas clara para cargar solo lo necesario por escena.',
+          'El repo publica también `objetivo.html` con el target imprimible/visualizable sin abrir la cámara.',
       },
     ],
     outcome:
-      'Una demo pública que ilustra el concepto de guía cultural con AR en web y sirve de base para iteraciones posteriores.',
+      'Demo pública en Pages con recursos estáticos (audio, avatares, targets, QR).',
     learnings: [
-      'La AR en web exige mensajes claros de permisos y de qué espera el usuario (marcador, luz, distancia).',
-      'Una demo bien acotada comunica mejor la idea que un prototipo incompleto “completo”.',
+      'Separar la imagen objetivo (`objetivo.html`) de la app AR facilita probar el marcador sin permisos de cámara.',
+    ],
+    shots: [
+      { src: 'guia-cultural-ar-2.webp', alt: 'Imagen objetivo AR de la parroquia en Cajicá', caption: 'Imagen objetivo (`objetivo.html`).' },
+      { src: 'guia-cultural-ar-1.webp', alt: 'Pantalla principal de la demo AR', caption: 'Entrada de la demo (`index.html`).' },
+      { src: 'guia-cultural-ar-3.webp', alt: 'Detalle de la imagen objetivo AR', caption: 'Detalle del target AR.' },
     ],
   },
   {
     slug: 'portafolio-alejandro',
     title: 'Portafolio de Alejandro Linares',
     short:
-      'Portafolio digital sobre gobernanza digital, tecnología y liderazgo, construido con Next.js.',
+      'Portafolio digital de Alejandro Linares (gobernanza digital, tecnología y liderazgo) en Next.js, React, TypeScript y Tailwind.',
     role: 'Desarrollo front-end',
-    year: '2025',
-    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind'],
+    year: '2026',
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS'],
     filters: ['fullstack', 'frontend'],
     repo: 'https://github.com/RogerC17/portafolio-alejandro',
     demo: null,
     coverHue: '#8E89FF',
     context:
-      'El sitio debía presentar trayectoria y temas de gobernanza digital con una base moderna, tipada y fácil de extender (secciones, contenido y estilos).',
+      'Repo público descrito como portafolio digital de Alejandro Linares. `PRODUCT.md` fija stack Next.js (App Router), React, TypeScript y Tailwind, y el concepto «Archivo Vivo Digital». No hay URL de demo pública confirmada (`has_pages: false`).',
     process: [
-      'Elegí Next.js con TypeScript y Tailwind para un layout componenteable y tipado.',
-      'Organicé secciones de perfil, ejes temáticos y contacto con un sistema de diseño sobrio.',
-      'Dejé el proyecto listo para despliegue estático o en un host de Next cuando se confirme la URL pública.',
+      'App con `src/`, alias `@/*`, ESLint y scripts `dev` / `build` / `lint` en `package.json`.',
+      'Documentación de producto y diseño en `PRODUCT.md` y `DESIGN.md`; contenido previsto en `content/` y panel en `admin/`.',
+      'Dependencias declaradas: Next.js, React, Tailwind v4 y Framer Motion (según `package.json`).',
     ],
     challenges: [
       {
-        challenge: 'La URL pública en GitHub Pages aún no está confirmada (404).',
+        challenge: 'GitHub Pages del proyecto no está habilitado; la URL pública no está confirmada.',
         resolution:
-          'El caso enlaza solo al repositorio hasta que exista una demo publicada verificada.',
+          'Este caso enlaza solo el repositorio hasta que exista una demo publicada verificable.',
       },
     ],
     outcome:
-      'Un portafolio en código abierto con stack contemporáneo, listo para publicar cuando se defina el hosting.',
+      'Código abierto del portafolio con stack tipado; sin demo pública en Pages al momento de documentarlo.',
     learnings: [
-      'Separar contenido y componentes acelera cambios de copy sin tocar el layout.',
-      'No anunciar demos rotas: mejor enlazar solo lo que el visitante puede abrir hoy.',
+      'El brief del propio repo (`PRODUCT.md`) exige veracidad: no afirmar cargos, cifras ni demos que no estén en el origen.',
+    ],
+    shots: [
+      {
+        src: 'portafolio-alejandro-1.webp',
+        alt: 'Portada tipográfica del repositorio portafolio-alejandro',
+        caption: 'Portada tipográfica (sin demo pública).',
+      },
     ],
   },
 ];
@@ -175,7 +191,6 @@ export function getNextProject(slug: string): Project {
   return projects[(i + 1) % projects.length]!;
 }
 
-/** Habilidades alineadas a trabajo público y al brief (sin inventar stack no evidenciado). */
 export const skillGroups = [
   {
     title: 'Backend',

@@ -49,23 +49,42 @@ export async function initMotion() {
         start: 'top 85%',
         once: true,
       },
+      onStart: () => el.classList.add('is-visible'),
     });
   });
 
   const bento = document.querySelector<HTMLElement>('[data-bento]');
-  if (bento) {
-    const cards = bento.querySelectorAll<HTMLElement>('[data-project-card]');
-    gsap.from(cards, {
-      y: 24,
-      opacity: 0,
-      duration: 0.7,
-      ease: 'power2.out',
-      stagger: 0.08,
-      scrollTrigger: {
-        trigger: bento,
-        start: 'top 80%',
-        once: true,
-      },
-    });
+  if (bento && window.matchMedia('(min-width: 801px)').matches) {
+    const featured = bento.querySelector<HTMLElement>('.project-card--featured');
+    const others = bento.querySelectorAll<HTMLElement>(
+      '[data-project-card]:not(.project-card--featured)',
+    );
+
+    if (featured && others.length) {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: bento,
+          start: 'top 70%',
+          end: 'bottom 55%',
+          scrub: 0.6,
+        },
+      });
+
+      tl.fromTo(
+        featured,
+        { scale: 1, y: 0 },
+        { scale: 0.98, y: -8, duration: 1, ease: 'power2.inOut' },
+        0,
+      );
+
+      others.forEach((card, i) => {
+        tl.fromTo(
+          card,
+          { y: 28 + i * 8, scale: 0.96 },
+          { y: 0, scale: 1, duration: 1, ease: 'power2.out' },
+          0.05 * i,
+        );
+      });
+    }
   }
 }

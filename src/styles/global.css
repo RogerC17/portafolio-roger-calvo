@@ -16,11 +16,13 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--ml-bg);
+  /* Patrón solo como acento suave en la franja superior (hero), no sobre el texto */
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, color-mix(in srgb, var(--ml-purple) 18%, transparent), transparent),
+    radial-gradient(ellipse 70% 40% at 50% -10%, color-mix(in srgb, var(--ml-purple) 12%, transparent), transparent),
     url('../assets/brand/patron-modular.svg');
   background-size: auto, 200px 150px;
   background-repeat: no-repeat, repeat;
+  background-position: center top, center top;
   background-attachment: scroll;
   color: var(--ml-text);
   font-family: var(--ml-font-body);
@@ -28,6 +30,11 @@ body {
   line-height: 1.65;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Limita el patrón a ~100vh para que Sobre mí / Contacto queden limpios */
+main {
+  background: var(--ml-bg);
 }
 
 img,
@@ -156,12 +163,18 @@ a:hover {
   border: 0;
 }
 
+/* Visible por defecto (sin JS). Solo se oculta si html.js está activo. */
 .reveal {
+  opacity: 1;
+  transform: none;
+}
+
+html.js .reveal:not(.is-visible) {
   opacity: 0;
   transform: translateY(24px);
 }
 
-.reveal.is-visible {
+html.js .reveal.is-visible {
   opacity: 1;
   transform: none;
 }
@@ -171,6 +184,7 @@ a:hover {
     scroll-behavior: auto;
   }
 
+  html.js .reveal:not(.is-visible),
   .reveal {
     opacity: 1;
     transform: none;

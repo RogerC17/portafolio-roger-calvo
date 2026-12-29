@@ -96,10 +96,6 @@ const contacts = getVisibleContactLinks();
     margin: 0 0 0.55rem;
   }
 
-  .term__output a {
-    color: #8e89ff;
-  }
-
   .term__form {
     position: relative;
     display: flex;
@@ -129,6 +125,26 @@ const contacts = getVisibleContactLinks();
     margin: 1rem 0 0;
     color: var(--ml-text-muted);
     font-size: 0.95rem;
+  }
+
+  .term__fallback a {
+    color: var(--ml-link);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .term__fallback a:hover {
+    color: var(--ml-accent);
+  }
+
+  .term__output a {
+    color: #8e89ff;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  :global([data-theme='light']) .term__output a {
+    color: #a5a0ff;
   }
 
   code {

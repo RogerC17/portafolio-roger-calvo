@@ -9,7 +9,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "test:pose": "node --experimental-strip-types scripts/check-pose.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Quita el fondo navy de las poses del avatar y exporta WebP responsivos."""
+"""Recorte por silueta (flood-fill desde bordes) + alineación de poses."""
 
 from __future__ import annotations
 
+from collections import deque
 from pathlib import Path
 
 from PIL import Image
@@ -11,12 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "referencias" / "avatar"
 OUT = ROOT / "public" / "images" / "avatar"
 
-# Fondo azul medianoche típico de las poses v2
-BG = (16, 24, 39)  # #101827
-# Umbral amplio para el relleno sólido; la luz de contorno queda fuera
-THRESHOLD = 42
-# Soft edge para anti-aliasing del contorno
-SOFT = 18
+BG = (16, 24, 39)
+THRESHOLD = 38
+SIZES = (640, 1024)
 
 POSES = {
     "izquierda": "avatar-roger-izquierda-v2.jpg",
@@ -24,97 +22,128 @@ POSES = {
     "derecha": "avatar-roger-derecha-v2.jpg",
 }
 
-SIZES = (640, 1024)
 
-
-def color_distance(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
+def dist(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
     return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
 
 
-def remove_navy_bg(img: Image.Image) -> Image.Image:
-    rgba = img.convert("RGBA")
-    pixels = rgba.load()
-    w, h = rgba.size
+def silhouette_mask(img: Image.Image) -> Image.Image:
+    """Marca como fondo solo el navy alcanzable desde los bordes (flood-fill)."""
+    rgb = img.convert("RGB")
+    w, h = rgb.size
+    px = rgb.load()
+    bg = [[False] * w for _ in range(h)]
+    q: deque[tuple[int, int]] = deque()
+
+    def try_push(x: int, y: int) -> None:
+        if 0 <= x < w and 0 <= y < h and not bg[y][x]:
+            if dist(px[x, y], BG) <= THRESHOLD:
+                bg[y][x] = True
+                q.append((x, y))
+
+    for x in range(w):
+        try_push(x, 0)
+        try_push(x, h - 1)
+    for y in range(h):
+        try_push(0, y)
+        try_push(w - 1, y)
+
+    while q:
+        x, y = q.popleft()
+        try_push(x - 1, y)
+        try_push(x + 1, y)
+        try_push(x, y - 1)
+        try_push(x, y + 1)
+
+    out = Image.new("RGBA", (w, h))
+    opx = out.load()
     for y in range(h):
         for x in range(w):
-            r, g, b, a = pixels[x, y]
-            d = color_distance((r, g, b), BG)
-            if d <= THRESHOLD:
-                pixels[x, y] = (r, g, b, 0)
-            elif d < THRESHOLD + SOFT:
-                # Suavizar borde: conservar tono del contorno con alfa parcial
-                t = (d - THRESHOLD) / SOFT
-                pixels[x, y] = (r, g, b, int(a * t))
-    return rgba
+            r, g, b = px[x, y]
+            if bg[y][x]:
+                d = dist((r, g, b), BG)
+                # borde suave solo en el contorno exterior
+                a = 0 if d <= THRESHOLD - 8 else int(255 * min(1.0, (d - (THRESHOLD - 8)) / 16))
+                opx[x, y] = (r, g, b, a)
+            else:
+                opx[x, y] = (r, g, b, 255)
+    return out
 
 
-def trim_transparent(img: Image.Image, pad: int = 12) -> Image.Image:
-    alpha = img.split()[-1]
-    bbox = alpha.getbbox()
+def trim(img: Image.Image, pad: int = 8) -> Image.Image:
+    bbox = img.split()[-1].getbbox()
     if not bbox:
         return img
     l, t, r, b = bbox
-    l = max(0, l - pad)
-    t = max(0, t - pad)
-    r = min(img.width, r + pad)
-    b = min(img.height, b + pad)
-    return img.crop((l, t, r, b))
+    return img.crop((max(0, l - pad), max(0, t - pad), min(img.width, r + pad), min(img.height, b + pad)))
 
 
-def fit_canvas(img: Image.Image, size: tuple[int, int]) -> Image.Image:
-    """Centra el sujeto en un lienzo cuadrado transparente del mismo tamaño."""
-    canvas = Image.new("RGBA", size, (0, 0, 0, 0))
-    # Escalar manteniendo proporción
-    img_ratio = img.width / img.height
-    box_ratio = size[0] / size[1]
-    if img_ratio > box_ratio:
-        new_w = size[0]
-        new_h = int(size[0] / img_ratio)
-    else:
-        new_h = size[1]
-        new_w = int(size[1] * img_ratio)
-    resized = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
-    x = (size[0] - new_w) // 2
-    y = (size[1] - new_h) // 2
+def head_anchor(img: Image.Image) -> tuple[float, float]:
+    """Centroide de píxeles opacos en el tercio superior (cabeza)."""
+    a = img.split()[-1]
+    w, h = img.size
+    top = int(h * 0.42)
+    xs, ys, n = 0.0, 0.0, 0
+    ap = a.load()
+    for y in range(top):
+        for x in range(w):
+            if ap[x, y] > 200:
+                xs += x
+                ys += y
+                n += 1
+    if n == 0:
+        return w / 2, h * 0.28
+    return xs / n, ys / n
+
+
+def align_to_canvas(img: Image.Image, size: int, anchor: tuple[float, float], target: tuple[float, float]) -> Image.Image:
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    # Escalar para que la altura del sujeto ocupe ~92% del lienzo
+    scale = (size * 0.92) / img.height
+    nw, nh = max(1, int(img.width * scale)), max(1, int(img.height * scale))
+    resized = img.resize((nw, nh), Image.Resampling.LANCZOS)
+    ax, ay = anchor[0] * scale, anchor[1] * scale
+    tx, ty = target
+    x = int(tx - ax)
+    y = int(ty - ay)
     canvas.paste(resized, (x, y), resized)
     return canvas
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    processed: dict[str, Image.Image] = {}
+    cut: dict[str, Image.Image] = {}
+    anchors: dict[str, tuple[float, float]] = {}
 
     for key, filename in POSES.items():
-        src = SRC / filename
-        print(f"Procesando {src.name}…")
-        img = Image.open(src)
-        cut = remove_navy_bg(img)
-        cut = trim_transparent(cut, pad=16)
-        processed[key] = cut
+        print(f"Máscara {filename}…")
+        raw = Image.open(SRC / filename)
+        masked = silhouette_mask(raw)
+        masked = trim(masked, pad=12)
+        cut[key] = masked
+        anchors[key] = head_anchor(masked)
+        print(f"  anchor {key}: {anchors[key]}")
 
-    # Alinear: mismo lienzo basado en el mayor bounding box
-    max_w = max(im.width for im in processed.values())
-    max_h = max(im.height for im in processed.values())
-    # Preferir cuadrado ligeramente alto para cabeza+hombros
-    side = max(max_w, max_h)
-    canvas_size = (side, side)
+    side = 1024
+    # Ancla objetivo compartida: centro horizontal, ~28% desde arriba
+    target = (side * 0.5, side * 0.28)
 
-    aligned = {k: fit_canvas(im, canvas_size) for k, im in processed.items()}
-
-    for key, im in aligned.items():
-        # PNG de respaldo a tamaño completo (útil para debugging)
-        png_path = OUT / f"avatar-{key}.png"
-        im.save(png_path, optimize=True)
-        print(f"  → {png_path.name} ({png_path.stat().st_size // 1024} KB)")
-
+    for key, im in cut.items():
+        aligned = align_to_canvas(im, side, anchors[key], target)
         for w in SIZES:
-            h = int(w * im.height / im.width)
-            scaled = im.resize((w, h), Image.Resampling.LANCZOS)
-            webp = OUT / f"avatar-{key}-{w}.webp"
-            scaled.save(webp, "WEBP", quality=82, method=6)
-            print(f"  → {webp.name} ({webp.stat().st_size // 1024} KB)")
-
-    print("Listo.")
+            h = w
+            scaled = aligned.resize((w, h), Image.Resampling.LANCZOS)
+            path = OUT / f"avatar-{key}-{w}.webp"
+            scaled.save(path, "WEBP", quality=84, method=6)
+            # comprobar agujeros interiores
+            a = scaled.split()[-1]
+            ap = a.load()
+            holes = 0
+            for y in range(h):
+                xs = [x for x in range(w) if ap[x, y] > 200]
+                if xs:
+                    holes += sum(1 for x in range(xs[0], xs[-1]) if ap[x, y] < 128)
+            print(f"  {path.name}: {path.stat().st_size // 1024} KB, holes≈{holes}")
 
 
 if __name__ == "__main__":
