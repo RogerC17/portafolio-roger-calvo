@@ -99,9 +99,10 @@ export const projects: Project[] = [
       'Un portafolio de artista puede sostenerse en estáticos si la jerarquía de secciones y el peso de las imágenes están claros en el markup.',
     ],
     shots: [
-      { src: 'eric-montiel-1.webp', alt: 'Hero del portafolio de Eric Montiel', caption: 'Hero de la propuesta visual.' },
-      { src: 'eric-montiel-2.webp', alt: 'Recorrido por el estudio', caption: 'Recorrido (`#recorrido`).' },
-      { src: 'eric-montiel-3.webp', alt: 'Portafolio de obras', caption: 'Portafolio (`#portafolio`).' },
+      { src: 'eric-montiel-1.webp', alt: 'Hero del portafolio de Eric Montiel', caption: 'Hero · «Del papel a la piel».' },
+      { src: 'eric-montiel-2.webp', alt: 'Sección de guía exacta sobre la piel', caption: 'Guía sobre la piel.' },
+      { src: 'eric-montiel-3.webp', alt: 'Sección Hola, soy Eric', caption: 'Presentación del artista.' },
+      { src: 'eric-montiel-4.webp', alt: 'Formulario de contacto del portafolio', caption: 'Contacto · «¿Tienes una idea?».' },
     ],
   },
   {
@@ -136,9 +137,13 @@ export const projects: Project[] = [
       'Separar la imagen objetivo (`objetivo.html`) de la app AR facilita probar el marcador sin permisos de cámara.',
     ],
     shots: [
+      { src: 'guia-cultural-ar-1.webp', alt: 'Pantalla principal de la demo AR con avatar', caption: 'Entrada de la demo (`index.html`).' },
       { src: 'guia-cultural-ar-2.webp', alt: 'Imagen objetivo AR de la parroquia en Cajicá', caption: 'Imagen objetivo (`objetivo.html`).' },
-      { src: 'guia-cultural-ar-1.webp', alt: 'Pantalla principal de la demo AR', caption: 'Entrada de la demo (`index.html`).' },
-      { src: 'guia-cultural-ar-3.webp', alt: 'Detalle de la imagen objetivo AR', caption: 'Detalle del target AR.' },
+      {
+        src: 'guia-cultural-ar-3.webp',
+        alt: 'Demo AR tras pedir cámara: mensaje de permiso denegado',
+        caption: 'Estado sin cámara / permiso denegado.',
+      },
     ],
   },
   {
