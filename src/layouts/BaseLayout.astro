@@ -1,0 +1,113 @@
+---
+import '../styles/global.css';
+import { siteConfig, getVisibleContactLinks } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  canonicalPath?: string;
+}
+
+const {
+  title = `${siteConfig.name} · ${siteConfig.role}`,
+  description = siteConfig.description,
+  ogImage = 'images/og/og-roger-calvo-1200x630.png',
+  canonicalPath = '/',
+} = Astro.props;
+
+const base = import.meta.env.BASE_URL;
+const siteOrigin = Astro.site?.origin ?? siteConfig.url;
+const canonical = new URL(
+  `${base.replace(/\/$/, '')}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`,
+  siteOrigin,
+).href;
+const ogUrl = new URL(`${base.replace(/\/$/, '')}/${ogImage.replace(/^\//, '')}`, siteOrigin).href;
+
+const sameAs = [
+  siteConfig.github.href,
+  ...(siteConfig.linkedin.trim() ? [siteConfig.linkedin] : []),
+];
+
+const personLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: siteConfig.name,
+  jobTitle: siteConfig.role,
+  url: canonical,
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'Bogotá',
+    addressCountry: 'CO',
+  },
+  sameAs,
+  ...(siteConfig.email.trim() ? { email: siteConfig.email } : {}),
+};
+
+const contactLinks = getVisibleContactLinks();
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    <meta name="author" content={siteConfig.name} />
+    <meta name="theme-color" content="#101827" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F3F6FB" media="(prefers-color-scheme: light)" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="es" href={canonical} />
+    <title>{title}</title>
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_CO" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:site_name" content={siteConfig.name} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogUrl} />
+
+    <link rel="icon" href={`${base}favicon.ico`} sizes="any" />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={`${base}icon-180.png`} />
+    <link rel="manifest" href={`${base}site.webmanifest`} />
+
+    <link
+      rel="preload"
+      href={`${base}images/avatar/avatar-frente-640.webp`}
+      as="image"
+      type="image/webp"
+    />
+
+    <script is:inline>
+      (function () {
+        try {
+          var stored = localStorage.getItem('rc-theme');
+          var theme =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+    <script type="application/ld+json" set:html={JSON.stringify(personLd)} />
+  </head>
+  <body data-contact={JSON.stringify(contactLinks)}>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <slot />
+  </body>
+</html>

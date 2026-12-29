@@ -1,0 +1,88 @@
+---
+import { skillGroups } from '../data/projects';
+---
+
+<section class="section skills" id="habilidades">
+  <div class="container">
+    <p class="section__eyebrow">03 · Habilidades</p>
+    <h2 class="section__title">Cómo trabajo</h2>
+    <p class="section__lead">
+      Cuatro frentes que combino según el proyecto: backend, frontend, infraestructura y automatización.
+    </p>
+
+    <div class="skills__grid">
+      {
+        skillGroups.map((group) => (
+          <article class="skill-card reveal" data-reveal>
+            <h3>{group.title}</h3>
+            <ul>
+              {group.items.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .skills__grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+  }
+
+  .skill-card {
+    padding: 1.35rem 1.25rem 1.5rem;
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    background: var(--ml-surface);
+  }
+
+  .skill-card h3 {
+    margin: 0 0 1rem;
+    font-family: var(--ml-font-heading);
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+  }
+
+  .skill-card ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .skill-card li {
+    position: relative;
+    padding-left: 1rem;
+    color: var(--ml-text-muted);
+    font-size: 0.95rem;
+  }
+
+  .skill-card li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ml-detail);
+  }
+
+  @media (max-width: 1000px) {
+    .skills__grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .skills__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

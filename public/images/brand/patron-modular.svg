@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150">
+  <g opacity=".09" fill="#726BFF">
+    <g transform="scale(.5) translate(30 30)">
+      <path d="M0 32 L58 0 L139 46 L215 2 L264 29 L139 101 L58 65 L58 166 L0 133 Z" fill-rule="evenodd"/>
+      <path d="M142 114 L199 81 L199 189 L292 137 L340 163 L201 239 L142 208 Z" fill-rule="evenodd"/>
+      <path d="M216 74 L264 46 L264 134 L216 160 Z" fill-rule="evenodd"/>
+    </g>
+  </g>
+</svg>

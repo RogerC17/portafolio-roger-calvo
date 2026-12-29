@@ -1,0 +1,391 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { projects, getNextProject, getProjectBySlug } from '../../data/projects';
+import { siteConfig } from '../../data/site';
+
+export function getStaticPaths() {
+  return projects.map((p) => ({ params: { slug: p.slug } }));
+}
+
+const { slug } = Astro.params;
+const project = getProjectBySlug(slug!);
+if (!project) {
+  throw new Error(`Proyecto no encontrado: ${slug}`);
+}
+
+const next = getNextProject(project.slug);
+const base = import.meta.env.BASE_URL;
+const home = base.endsWith('/') ? base : `${base}/`;
+const title = `${project.title} · ${siteConfig.name}`;
+const description = project.short;
+---
+
+<BaseLayout title={title} description={description} canonicalPath={`/proyectos/${project.slug}/`}>
+  <Header />
+  <main id="contenido" class="case">
+    <article class="container case__article">
+      <p class="case__back">
+        <a href={`${home}#proyectos`}>← Volver a proyectos</a>
+      </p>
+
+      <header class="case__hero">
+        <p class="section__eyebrow">Caso de estudio · {project.year}</p>
+        <h1 class="case__title">{project.title}</h1>
+        <p class="case__short">{project.short}</p>
+        <dl class="case__meta">
+          <div>
+            <dt>Rol</dt>
+            <dd>{project.role}</dd>
+          </div>
+          <div>
+            <dt>Año</dt>
+            <dd>{project.year}</dd>
+          </div>
+          <div>
+            <dt>Stack</dt>
+            <dd>{project.stack.join(' · ')}</dd>
+          </div>
+        </dl>
+        <div class="case__actions">
+          {
+            project.demo && (
+              <a class="btn" href={project.demo} target="_blank" rel="noopener noreferrer">
+                Ver demo
+              </a>
+            )
+          }
+          <a class="btn btn--ghost" href={project.repo} target="_blank" rel="noopener noreferrer">
+            Código en GitHub
+          </a>
+        </div>
+      </header>
+
+      <figure class="case__cover" data-case-media>
+        <img
+          src={`${base}images/projects/${project.slug}-960.webp`}
+          srcset={`${base}images/projects/${project.slug}-640.webp 640w, ${base}images/projects/${project.slug}-960.webp 960w`}
+          sizes="(max-width: 900px) 100vw, 960px"
+          width="960"
+          height="600"
+          alt={`Vista del proyecto ${project.title}`}
+          loading="eager"
+          decoding="async"
+        />
+        <div class="case__lens" data-case-lens aria-hidden="true"></div>
+        <button type="button" class="case__detail-btn" data-case-detail>
+          Ver detalle
+        </button>
+      </figure>
+
+      <section class="case__block">
+        <h2>Contexto y objetivo</h2>
+        <p>{project.context}</p>
+      </section>
+
+      <section class="case__block">
+        <h2>Proceso</h2>
+        <ol>
+          {project.process.map((step) => <li>{step}</li>)}
+        </ol>
+      </section>
+
+      <section class="case__block">
+        <h2>Solución</h2>
+        <p>
+          La solución se concentra en una experiencia usable en el navegador, con el stack
+          {` ${project.stack.join(', ')}`}, publicada de forma estática cuando aplica.
+        </p>
+        <div class="case__gallery">
+          <figure>
+            <img
+              src={`${base}images/projects/${project.slug}-640.webp`}
+              width="640"
+              height="400"
+              alt={`Detalle visual de ${project.title}`}
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>Composición visual del caso.</figcaption>
+          </figure>
+          <figure>
+            <img
+              src={`${base}images/projects/${project.slug}-960.webp`}
+              width="960"
+              height="600"
+              alt={`Otra vista de ${project.title}`}
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>Vista ampliada para revisar tipografía y contraste.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="case__block">
+        <h2>Retos</h2>
+        <ul class="case__challenges">
+          {
+            project.challenges.map((item) => (
+              <li>
+                <strong>{item.challenge}</strong>
+                <span>{item.resolution}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="case__block">
+        <h2>Resultado y aprendizajes</h2>
+        <p>{project.outcome}</p>
+        <ul>
+          {project.learnings.map((item) => <li>{item}</li>)}
+        </ul>
+      </section>
+
+      <nav class="case__next" aria-label="Siguiente proyecto">
+        <a href={`${home}proyectos/${next.slug}/`}>
+          <span>Siguiente</span>
+          <strong>{next.title}</strong>
+        </a>
+      </nav>
+    </article>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+  import { initTheme } from '../../scripts/theme';
+  import { initHeader } from '../../scripts/header';
+
+  initTheme();
+  initHeader();
+
+  const media = document.querySelector<HTMLElement>('[data-case-media]');
+  const lens = document.querySelector<HTMLElement>('[data-case-lens]');
+  const detailBtn = document.querySelector<HTMLButtonElement>('[data-case-detail]');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+
+  if (media && lens) {
+    if (touch || reduce) {
+      lens.style.display = 'none';
+      detailBtn?.addEventListener('click', () => {
+        media.classList.toggle('is-zoomed');
+      });
+    } else {
+      detailBtn?.setAttribute('hidden', '');
+      media.addEventListener('pointermove', (e) => {
+        const rect = media.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        lens.style.opacity = '1';
+        lens.style.left = `${x}%`;
+        lens.style.top = `${y}%`;
+        const img = media.querySelector('img');
+        if (img) {
+          img.style.transformOrigin = `${x}% ${y}%`;
+          img.style.transform = 'scale(1.35)';
+        }
+      });
+      media.addEventListener('pointerleave', () => {
+        lens.style.opacity = '0';
+        const img = media.querySelector('img');
+        if (img) img.style.transform = 'scale(1)';
+      });
+    }
+  }
+</script>
+
+<style>
+  .case {
+    padding: 2rem 0 4rem;
+  }
+
+  .case__back a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .case__title {
+    margin: 0 0 0.75rem;
+    font-family: var(--ml-font-heading);
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .case__short {
+    max-width: 42rem;
+    color: var(--ml-text-muted);
+    font-size: 1.1rem;
+  }
+
+  .case__meta {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 1.75rem 0;
+  }
+
+  .case__meta dt {
+    font-family: var(--ml-font-code);
+    font-size: 0.75rem;
+    color: var(--ml-text-muted);
+  }
+
+  .case__meta dd {
+    margin: 0.25rem 0 0;
+    font-weight: 600;
+  }
+
+  .case__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+  }
+
+  .case__cover {
+    position: relative;
+    margin: 0 0 2.5rem;
+    border-radius: calc(var(--ml-radius) + 4px);
+    overflow: hidden;
+    border: 1px solid var(--ml-border);
+    background: var(--ml-surface);
+  }
+
+  .case__cover img {
+    width: 100%;
+    transition: transform 300ms var(--ml-ease-standard);
+  }
+
+  .case__cover.is-zoomed img {
+    transform: scale(1.25);
+  }
+
+  .case__lens {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    margin: -60px 0 0 -60px;
+    border: 2px solid #8ff0ce;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: 0 0 0 1px rgb(16 24 39 / 0.4);
+    transition: opacity 160ms var(--ml-ease-standard);
+  }
+
+  .case__detail-btn {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    min-height: 44px;
+    padding: 0.55rem 0.9rem;
+    border: 0;
+    border-radius: var(--ml-radius);
+    background: var(--ml-button-bg);
+    color: var(--ml-button-text);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .case__block {
+    margin-bottom: 2.25rem;
+    max-width: 46rem;
+  }
+
+  .case__block h2 {
+    margin: 0 0 0.75rem;
+    font-family: var(--ml-font-heading);
+    font-size: 1.45rem;
+  }
+
+  .case__block p,
+  .case__block li {
+    color: var(--ml-text-muted);
+  }
+
+  .case__gallery {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+
+  .case__gallery figure {
+    margin: 0;
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    overflow: hidden;
+    background: var(--ml-surface);
+  }
+
+  .case__gallery figcaption {
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+    color: var(--ml-text-muted);
+  }
+
+  .case__challenges {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+  }
+
+  .case__challenges li {
+    display: grid;
+    gap: 0.35rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    background: var(--ml-surface);
+  }
+
+  .case__challenges strong {
+    color: var(--ml-text);
+  }
+
+  .case__next {
+    margin-top: 3rem;
+    border-top: 1px solid var(--ml-border);
+    padding-top: 1.5rem;
+  }
+
+  .case__next a {
+    display: grid;
+    gap: 0.25rem;
+    text-decoration: none;
+    color: inherit;
+    min-height: 44px;
+  }
+
+  .case__next span {
+    font-family: var(--ml-font-code);
+    font-size: 0.8rem;
+    color: var(--ml-text-muted);
+  }
+
+  .case__next strong {
+    font-family: var(--ml-font-heading);
+    font-size: 1.35rem;
+    color: var(--ml-link);
+  }
+
+  @media (max-width: 700px) {
+    .case__meta {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .case__cover img {
+      transition: none;
+    }
+  }
+</style>
