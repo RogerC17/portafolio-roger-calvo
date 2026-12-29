@@ -1,0 +1,146 @@
+/* MattLogic 2.0 — tokens de color, temas claro/oscuro y movimiento.
+   Fuentes: Space Grotesk, Inter y JetBrains Mono (SIL OFL 1.1). Instalarlas o servirlas localmente;
+   mientras no estén, se usan los respaldos Arial y Consolas. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  /* Paleta base */
+  --ml-navy: #101827;
+  --ml-purple: #726BFF;
+  --ml-ice: #F3F6FB;
+  --ml-mint: #8FF0CE;
+  --ml-purple-functional: #5146C8;
+  --ml-white: #FFFFFF;
+  --ml-border-color: #D9DFE9;
+  --ml-muted-light: #4B5568;
+  --ml-surface-dark: #1A2436;
+  --ml-border-dark: #2A3448;
+  --ml-purple-light: #8E89FF;
+  --ml-muted-dark: #A7B0C0;
+  /* Roles del tema claro */
+  --ml-bg: var(--ml-ice);
+  --ml-surface: var(--ml-white);
+  --ml-text: var(--ml-navy);
+  --ml-text-muted: var(--ml-muted-light);
+  --ml-border: var(--ml-border-color);
+  --ml-accent: var(--ml-purple);
+  --ml-link: var(--ml-purple-functional);
+  --ml-button-bg: var(--ml-purple-functional);
+  --ml-button-text: var(--ml-ice);
+  --ml-button-hover-bg: var(--ml-navy);
+  --ml-button-hover-text: var(--ml-ice);
+  --ml-focus: var(--ml-purple-functional);
+  --ml-detail: var(--ml-mint);
+  /* Tipografía */
+  --ml-font-heading: "Space Grotesk", Arial, sans-serif;
+  --ml-font-body: "Inter", Arial, sans-serif;
+  --ml-font-code: "JetBrains Mono", Consolas, monospace;
+  /* Forma y espacio */
+  --ml-radius: 12px;
+  --ml-space: 8px;
+  /* Movimiento */
+  --ml-dur-micro: 160ms;
+  --ml-dur-entrance: 560ms;
+  --ml-dur-page: 720ms;
+  --ml-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ml-ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
+  --ml-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ml-ease-emphasized: cubic-bezier(0.65, 0, 0.35, 1);
+  --ml-stagger: 75ms;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ml-bg: var(--ml-navy);
+  --ml-surface: var(--ml-surface-dark);
+  --ml-text: var(--ml-ice);
+  --ml-text-muted: var(--ml-muted-dark);
+  --ml-border: var(--ml-border-dark);
+  --ml-accent: var(--ml-purple-light);
+  --ml-link: var(--ml-purple-light);
+  --ml-button-bg: var(--ml-mint);
+  --ml-button-text: var(--ml-navy);
+  --ml-button-hover-bg: var(--ml-ice);
+  --ml-button-hover-text: var(--ml-navy);
+  --ml-focus: var(--ml-mint);
+  --ml-detail: var(--ml-mint);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ml-bg: #101827;
+    --ml-surface: #1A2436;
+    --ml-text: #F3F6FB;
+    --ml-text-muted: #A7B0C0;
+    --ml-border: #2A3448;
+    --ml-accent: #8E89FF;
+    --ml-link: #8E89FF;
+    --ml-button-bg: #8FF0CE;
+    --ml-button-text: #101827;
+    --ml-button-hover-bg: #F3F6FB;
+    --ml-button-hover-text: #101827;
+    --ml-focus: #8FF0CE;
+    --ml-detail: #8FF0CE;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--ml-bg);
+  color: var(--ml-text);
+  font-family: var(--ml-font-body);
+  line-height: 1.6;
+}
+.ml-logo { display: block; width: 240px; max-width: 100%; height: auto; }
+.ml-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 24px 32px; border-bottom: 1px solid var(--ml-border);
+}
+.ml-header span { color: var(--ml-text-muted); }
+.ml-heading {
+  font-family: var(--ml-font-heading); font-weight: 600;
+  letter-spacing: -0.03em; line-height: 1.15;
+}
+.ml-button {
+  display: inline-block; padding: 12px 20px; border-radius: var(--ml-radius); border: 0;
+  background: var(--ml-button-bg); color: var(--ml-button-text);
+  font: 600 16px var(--ml-font-body); text-decoration: none;
+  transition: background-color var(--ml-dur-micro) var(--ml-ease-standard),
+              color var(--ml-dur-micro) var(--ml-ease-standard);
+}
+.ml-button:hover { background: var(--ml-button-hover-bg); color: var(--ml-button-hover-text); }
+a:not(.ml-button) { color: var(--ml-link); }
+:focus-visible { outline: 3px solid var(--ml-focus); outline-offset: 4px; }
+.ml-card {
+  padding: 24px; border: 1px solid var(--ml-border); border-radius: var(--ml-radius);
+  background: var(--ml-surface);
+}
+.ml-muted { color: var(--ml-text-muted); }
+.ml-code { font-family: var(--ml-font-code); }
+/* Paneles oscuros dentro de una página clara */
+.ml-dark {
+  --ml-surface: #1A2436; --ml-text: #F3F6FB; --ml-text-muted: #A7B0C0; --ml-border: #2A3448;
+  background: var(--ml-navy); color: var(--ml-ice);
+}
+.ml-logo-dark { display: none; }
+[data-theme="dark"] .ml-logo-light { display: none; }
+[data-theme="dark"] .ml-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ml-logo-light { display: none; }
+  :root:not([data-theme="light"]) .ml-logo-dark { display: block; }
+}
+@media (max-width: 600px) {
+  .ml-header { padding: 16px; gap: 16px; }
+  .ml-logo { width: 200px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* Muestra fija de fondo claro: conserva fondo blanco y texto azul en cualquier tema */
+.ml-light-sample { background: #FFFFFF; color: #101827; border-color: #D9DFE9; }

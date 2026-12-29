@@ -1,0 +1,138 @@
+{
+  "brand": "MattLogic",
+  "version": "2.0",
+  "colors": {
+    "navy": "#101827",
+    "purple": "#726BFF",
+    "ice": "#F3F6FB",
+    "mint": "#8FF0CE",
+    "purpleFunctional": "#5146C8",
+    "white": "#FFFFFF",
+    "border": "#D9DFE9",
+    "mutedLight": "#4B5568",
+    "surfaceDark": "#1A2436",
+    "borderDark": "#2A3448",
+    "purpleLight": "#8E89FF",
+    "mutedDark": "#A7B0C0"
+  },
+  "themes": {
+    "light": {
+      "bg": "#F3F6FB",
+      "surface": "#FFFFFF",
+      "text": "#101827",
+      "textMuted": "#4B5568",
+      "border": "#D9DFE9",
+      "accent": "#726BFF",
+      "link": "#5146C8",
+      "buttonBg": "#5146C8",
+      "buttonText": "#F3F6FB",
+      "buttonHoverBg": "#101827",
+      "focus": "#5146C8",
+      "detail": "#8FF0CE",
+      "logo": "mattlogic-principal.svg",
+      "symbol": "mattlogic-simbolo-principal.svg"
+    },
+    "dark": {
+      "bg": "#101827",
+      "surface": "#1A2436",
+      "text": "#F3F6FB",
+      "textMuted": "#A7B0C0",
+      "border": "#2A3448",
+      "accent": "#8E89FF",
+      "link": "#8E89FF",
+      "buttonBg": "#8FF0CE",
+      "buttonText": "#101827",
+      "buttonHoverBg": "#F3F6FB",
+      "focus": "#8FF0CE",
+      "detail": "#8FF0CE",
+      "logo": "mattlogic-inverso.svg",
+      "symbol": "mattlogic-simbolo-inverso.svg"
+    }
+  },
+  "fonts": {
+    "heading": "Space Grotesk",
+    "body": "Inter",
+    "code": "JetBrains Mono",
+    "fallbackHeading": "Arial, sans-serif",
+    "fallbackBody": "Arial, sans-serif",
+    "fallbackCode": "Consolas, monospace"
+  },
+  "contrast": {
+    "#101827/#F3F6FB": 16.4,
+    "#101827/#FFFFFF": 17.77,
+    "#8FF0CE/#101827": 13.13,
+    "#F3F6FB/#5146C8": 6.34,
+    "#FFFFFF/#5146C8": 6.86,
+    "#4B5568/#F3F6FB": 6.93,
+    "#4B5568/#FFFFFF": 7.5,
+    "#A7B0C0/#101827": 8.13,
+    "#A7B0C0/#1A2436": 7.12,
+    "#8E89FF/#101827": 6.07,
+    "#8E89FF/#1A2436": 5.31,
+    "#F3F6FB/#1A2436": 14.37,
+    "#726BFF/#101827": 4.45,
+    "#F3F6FB/#726BFF": 3.68,
+    "#FFFFFF/#726BFF": 3.99,
+    "#5146C8/#101827": 2.59,
+    "#8FF0CE/#F3F6FB": 1.25,
+    "#8FF0CE/#FFFFFF": 1.35
+  },
+  "contrastRules": {
+    "normalTextMin": 4.5,
+    "largeTextAndGraphicsMin": 3,
+    "approvedTextPairs": [
+      "#101827 sobre #F3F6FB o #FFFFFF",
+      "#F3F6FB sobre #101827 o #1A2436",
+      "#F3F6FB sobre #5146C8 (botón claro)",
+      "#101827 sobre #8FF0CE (botón oscuro)",
+      "#5146C8 sobre #F3F6FB o #FFFFFF (enlaces en claro)",
+      "#8E89FF sobre #101827 o #1A2436 (enlaces y acentos en oscuro)",
+      "#4B5568 sobre #F3F6FB o #FFFFFF (texto secundario claro)",
+      "#A7B0C0 sobre #101827 o #1A2436 (texto secundario oscuro)"
+    ],
+    "notForNormalText": [
+      "#726BFF sobre #F3F6FB o #FFFFFF (3,68:1 / 3,99:1): solo títulos grandes, iconos o gráficos",
+      "#726BFF sobre #101827 (4,45:1): solo texto grande (≥24 px o ≥19 px en negrita), iconos o el logo",
+      "#5146C8 sobre #101827 (2,59:1): no usar",
+      "#8FF0CE sobre #F3F6FB o #FFFFFF (1,25:1 / 1,35:1): solo detalles decorativos sobre fondo oscuro"
+    ]
+  },
+  "motion": {
+    "duration": {
+      "micro": {
+        "min": 120,
+        "max": 200,
+        "unit": "ms",
+        "use": "hover, foco, botones, cambios de color"
+      },
+      "entrance": {
+        "min": 400,
+        "max": 700,
+        "unit": "ms",
+        "use": "aparición de secciones, tarjetas, titulares"
+      },
+      "page": {
+        "min": 600,
+        "max": 900,
+        "unit": "ms",
+        "use": "transiciones entre páginas o vistas"
+      }
+    },
+    "easing": {
+      "standard": "cubic-bezier(0.2, 0, 0, 1)",
+      "entrance": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "emphasized": "cubic-bezier(0.65, 0, 0.35, 1)"
+    },
+    "stagger": {
+      "min": 60,
+      "max": 90,
+      "unit": "ms"
+    },
+    "distance": {
+      "micro": "2–4 px",
+      "entrance": "16–32 px"
+    },
+    "reducedMotion": "Con prefers-reduced-motion: reduce, eliminar desplazamientos, escalonados y animaciones ligadas al scroll; dejar solo cambios de opacidad de hasta 150 ms o ningún movimiento."
+  }
+}

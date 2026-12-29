@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MattLogic — ejemplo de integración 2.0</title>
+<meta name="description" content="Ejemplo de integración de la identidad MattLogic 2.0 con tema claro y oscuro.">
+<meta property="og:title" content="MattLogic — Software que sigue tu lógica">
+<meta property="og:description" content="Software a medida, plataformas web y automatización.">
+<meta property="og:image" content="../social/og-mattlogic-1200x630.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../favicon/favicon.svg">
+<link rel="icon" href="../favicon/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../favicon/icon-180.png">
+<link rel="stylesheet" href="mattlogic.css">
+</head>
+<body>
+<header class="ml-header">
+  <a href="#inicio" aria-label="MattLogic, inicio">
+    <img class="ml-logo ml-logo-light" src="../logos/svg/mattlogic-principal.svg" alt="MattLogic" width="1235" height="299">
+    <img class="ml-logo ml-logo-dark" src="../logos/svg/mattlogic-inverso.svg" alt="MattLogic" width="1235" height="299">
+  </a>
+  <span>Software a medida</span>
+  <button class="ml-button" id="ml-theme" type="button" aria-pressed="false">Cambiar tema</button>
+</header>
+<main id="inicio" style="max-width:1000px;margin:auto;padding:48px 24px">
+  <p class="ml-muted">DISEÑO · DESARROLLO · AUTOMATIZACIÓN</p>
+  <h1 class="ml-heading" style="font-size:clamp(36px,6vw,64px)">Software que sigue tu lógica.</h1>
+  <p>Desarrollamos herramientas que se adaptan a la forma de trabajar de tu negocio.</p>
+  <a class="ml-button" href="#ejemplos">Explorar la identidad</a>
+  <section id="ejemplos" class="ml-card ml-light-sample" style="margin-top:40px">
+    <h2 class="ml-heading">Logo para fondos claros</h2>
+    <img src="../logos/svg/mattlogic-principal.svg" alt="MattLogic" style="width:100%;max-width:550px;height:auto">
+  </section>
+  <section class="ml-card ml-dark" style="margin-top:24px">
+    <h2 class="ml-heading">Logo para fondos oscuros</h2>
+    <img src="../logos/svg/mattlogic-inverso.svg" alt="MattLogic" style="width:100%;max-width:550px;height:auto">
+    <p>Símbolo inverso: <img src="../logos/svg/mattlogic-simbolo-inverso.svg" alt="Símbolo MattLogic en blanco hielo" width="120" height="90" style="vertical-align:middle">
+    Símbolo menta: <img src="../logos/svg/mattlogic-simbolo-menta.svg" alt="Símbolo MattLogic en menta" width="120" height="90" style="vertical-align:middle"></p>
+  </section>
+</main>
+<script>
+  // Alterna tema claro/oscuro. Sin almacenamiento: solo para demostrar los tokens.
+  const btn = document.getElementById('ml-theme');
+  btn.addEventListener('click', () => {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark'
+      || (!document.documentElement.hasAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+    btn.setAttribute('aria-pressed', String(!dark));
+  });
+</script>
+</body>
+</html>
