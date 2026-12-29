@@ -13,11 +13,13 @@ export function initAvatar() {
   if (!poses.left || !poses.front || !poses.right) return;
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
 
   let current: Pose = 'front';
   let pendingX: number | null = null;
   let raf = 0;
+  let releaseTimer = 0;
+  let dragging = false;
+  let scrollPoseLock = false;
 
   const setPose = (next: Pose) => {
     if (next === current) return;
@@ -28,8 +30,7 @@ export function initAvatar() {
   };
 
   setPose('front');
-
-  if (reduce || touch) return;
+  if (reduce) return;
 
   const flush = () => {
     raf = 0;
@@ -38,15 +39,150 @@ export function initAvatar() {
     pendingX = null;
   };
 
-  window.addEventListener(
+  const markBusy = (busy: boolean) => {
+    if (busy) document.documentElement.dataset.avatarBusy = '1';
+    else delete document.documentElement.dataset.avatarBusy;
+  };
+
+  // Escrito: cursor
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  if (finePointer.matches) {
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (dragging || scrollPoseLock) return;
+        pendingX = e.clientX / window.innerWidth;
+        if (!raf) raf = requestAnimationFrame(flush);
+      },
+      { passive: true },
+    );
+    document.documentElement.addEventListener('pointerleave', () => {
+      if (!dragging) setPose('front');
+    });
+  }
+
+  // Táctil / arrastre horizontal (touch-action: pan-y en CSS)
+  let startX = 0;
+  let startY = 0;
+  let activePointer: number | null = null;
+
+  root.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    activePointer = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    dragging = false;
+    window.clearTimeout(releaseTimer);
+    markBusy(true);
+    root.setPointerCapture?.(e.pointerId);
+  });
+
+  root.addEventListener(
     'pointermove',
     (e) => {
-      pendingX = e.clientX / window.innerWidth;
+      if (activePointer !== e.pointerId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!dragging) {
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
+        dragging = true;
+      }
+      const rect = root.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      pendingX = Math.min(1, Math.max(0, x));
       if (!raf) raf = requestAnimationFrame(flush);
     },
     { passive: true },
   );
 
-  document.documentElement.addEventListener('pointerleave', () => setPose('front'));
-  window.addEventListener('blur', () => setPose('front'));
+  const endDrag = (e: PointerEvent) => {
+    if (activePointer !== e.pointerId) return;
+    activePointer = null;
+    if (dragging) {
+      releaseTimer = window.setTimeout(() => {
+        setPose('front');
+        markBusy(false);
+        dragging = false;
+      }, 600);
+    } else {
+      markBusy(false);
+    }
+  };
+
+  root.addEventListener('pointerup', endDrag);
+  root.addEventListener('pointercancel', endDrag);
+
+  // Scroll: pose según avance del hero
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  if (hero) {
+    const onScroll = () => {
+      if (dragging || document.documentElement.dataset.avatarBusy) return;
+      const rect = hero.getBoundingClientRect();
+      const total = Math.max(1, rect.height * 0.6);
+      const progress = Math.min(1, Math.max(0, -rect.top / total));
+      scrollPoseLock = progress > 0.08;
+      if (progress < 0.2) setPose('front');
+      else if (progress < 0.55) setPose('left');
+      else setPose('right');
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  // Mirada ocasional
+  window.addEventListener('avatar:glance', () => {
+    if (dragging || document.documentElement.dataset.avatarBusy) return;
+    const side: Pose = Math.random() > 0.5 ? 'left' : 'right';
+    setPose(side);
+    window.setTimeout(() => {
+      if (!dragging) setPose('front');
+    }, 700);
+  });
+
+  // Asentimiento al terminar escritura del hero
+  window.addEventListener('hero:typed', async () => {
+    try {
+      const { default: gsap } = await import('gsap');
+      const wrap = document.querySelector<HTMLElement>('[data-hero-avatar]');
+      if (!wrap) return;
+      gsap.fromTo(
+        wrap,
+        { y: 0 },
+        { y: 6, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' },
+      );
+    } catch {
+      /* noop */
+    }
+  });
+
+  // Inclinación opcional (nunca al cargar)
+  const tiltBtn = document.querySelector<HTMLButtonElement>('[data-tilt-toggle]');
+  if (tiltBtn && typeof DeviceOrientationEvent !== 'undefined') {
+    let tiltOn = false;
+    tiltBtn.hidden = false;
+    tiltBtn.addEventListener('click', async () => {
+      const DOE = DeviceOrientationEvent as unknown as {
+        requestPermission?: () => Promise<PermissionState>;
+      };
+      if (typeof DOE.requestPermission === 'function') {
+        const state = await DOE.requestPermission();
+        if (state !== 'granted') return;
+      }
+      tiltOn = !tiltOn;
+      tiltBtn.setAttribute('aria-pressed', String(tiltOn));
+      tiltBtn.textContent = tiltOn ? 'Dejar de seguir inclinación' : 'Seguir inclinación';
+    });
+
+    window.addEventListener(
+      'deviceorientation',
+      (e) => {
+        if (!tiltOn || dragging) return;
+        const gamma = e.gamma ?? 0;
+        if (gamma < -12) setPose('left');
+        else if (gamma > 12) setPose('right');
+        else setPose('front');
+      },
+      { passive: true },
+    );
+  }
 }

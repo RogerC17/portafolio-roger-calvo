@@ -17,5 +17,8 @@
     "astro": "^7.5.5",
     "gsap": "^3.15.1"
   },
-  "description": "Portafolio personal de Roger Calvo"
+  "description": "Portafolio personal de Roger Calvo",
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
 }

@@ -25,10 +25,13 @@ function boot() {
     }
   };
 
+  // Motion tras el primer frame: el hero ya pintó con CSS (LCP); reveals usan .js-motion.
+  requestAnimationFrame(() => {
+    void initMotion();
+  });
   defer(() => {
     initHeroDots();
     initHeroCode();
-    initMotion();
   });
 }
 

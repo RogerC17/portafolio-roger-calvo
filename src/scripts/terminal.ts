@@ -22,28 +22,46 @@ export function initTerminal() {
   const stack: string[] = JSON.parse(root.dataset.stack || '[]');
   const contacts: Contact[] = JSON.parse(root.dataset.contacts || '[]');
   const base = import.meta.env.BASE_URL;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let demoPlayed = false;
 
-  const print = (html: string) => {
+  const print = async (html: string) => {
     const p = document.createElement('p');
     p.innerHTML = html;
+    p.style.opacity = '0';
+    p.style.transform = 'translateY(6px)';
     output.appendChild(p);
     output.scrollTop = output.scrollHeight;
+
+    if (reduce) {
+      p.style.opacity = '1';
+      p.style.transform = 'none';
+      return;
+    }
+
+    try {
+      const { default: gsap } = await import('gsap');
+      gsap.to(p, { opacity: 1, y: 0, duration: 0.16, ease: 'power2.out', overwrite: 'auto' });
+    } catch {
+      p.style.opacity = '1';
+      p.style.transform = 'none';
+    }
   };
 
   const run = (raw: string) => {
     const cmd = raw.trim().toLowerCase();
-    print(`<span style="color:#8ff0ce">$</span> ${escapeHtml(raw)}`);
+    void print(`<span style="color:#8ff0ce">$</span> ${escapeHtml(raw)}`);
 
     switch (cmd) {
       case '':
         return;
       case 'help':
-        print(
+        void print(
           'Comandos: <strong>help</strong>, <strong>proyectos</strong>, <strong>stack</strong>, <strong>contacto</strong>, <strong>clear</strong>',
         );
         return;
       case 'proyectos':
-        print(
+        void print(
           projects
             .map(
               (p) =>
@@ -53,14 +71,14 @@ export function initTerminal() {
         );
         return;
       case 'stack':
-        print(escapeHtml(stack.join(' · ')));
+        void print(escapeHtml(stack.join(' · ')));
         return;
       case 'contacto': {
         if (!contacts.length) {
-          print('Sin datos de contacto configurados.');
+          void print('Sin datos de contacto configurados.');
           return;
         }
-        print(
+        void print(
           contacts
             .map((c) => {
               const label = escapeHtml(c.label);
@@ -76,7 +94,7 @@ export function initTerminal() {
         output.innerHTML = '';
         return;
       default:
-        print(`Comando no reconocido: ${escapeHtml(cmd)}. Prueba <strong>help</strong>.`);
+        void print(`Comando no reconocido: ${escapeHtml(cmd)}. Prueba <strong>help</strong>.`);
     }
   };
 
@@ -86,4 +104,70 @@ export function initTerminal() {
     input.value = '';
     run(value);
   });
+
+  root.querySelectorAll<HTMLButtonElement>('[data-term-chip]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (!reduce) navigator.vibrate?.(8);
+      const cmd = chip.dataset.termChip ?? '';
+      run(cmd);
+    });
+  });
+
+  // Auto-demo: escribir help al entrar en vista
+  const typeAndRun = (cmd: string, msPerChar = 40) =>
+    new Promise<void>((resolve) => {
+      if (reduce) {
+        run(cmd);
+        resolve();
+        return;
+      }
+      let i = 0;
+      input.value = '';
+      const tick = () => {
+        if (i <= cmd.length) {
+          input.value = cmd.slice(0, i);
+          i += 1;
+          window.setTimeout(tick, msPerChar);
+          return;
+        }
+        input.value = '';
+        run(cmd);
+        resolve();
+      };
+      tick();
+    });
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[0];
+      if (!entry?.isIntersecting || demoPlayed) return;
+      demoPlayed = true;
+      void typeAndRun('help');
+      root.classList.add('is-inview');
+    },
+    { threshold: 0.45 },
+  );
+  io.observe(root);
+
+  // CRT scan strip pause fuera de pantalla
+  const scan = root.querySelector<HTMLElement>('[data-term-scan]');
+  if (scan && !reduce) {
+    void import('gsap').then(({ default: gsap }) => {
+      const tween = gsap.to(scan, {
+        yPercent: 120,
+        duration: 6,
+        ease: 'none',
+        repeat: -1,
+        paused: true,
+      });
+      const scanIo = new IntersectionObserver(
+        ([e]) => {
+          if (e?.isIntersecting) tween.play();
+          else tween.pause();
+        },
+        { threshold: 0.1 },
+      );
+      scanIo.observe(root);
+    });
+  }
 }

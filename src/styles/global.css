@@ -16,25 +16,37 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--ml-bg);
-  /* Patrón solo como acento suave en la franja superior (hero), no sobre el texto */
-  background-image:
-    radial-gradient(ellipse 70% 40% at 50% -10%, color-mix(in srgb, var(--ml-purple) 12%, transparent), transparent),
-    url('../assets/brand/patron-modular.svg');
-  background-size: auto, 200px 150px;
-  background-repeat: no-repeat, repeat;
-  background-position: center top, center top;
-  background-attachment: scroll;
   color: var(--ml-text);
   font-family: var(--ml-font-body);
   font-size: 1rem;
   line-height: 1.65;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  position: relative;
 }
 
-/* Limita el patrón a ~100vh para que Sobre mí / Contacto queden limpios */
+/* Patrón suave fijo: no compite con el texto (P0) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 70% 40% at 50% -10%, color-mix(in srgb, var(--ml-purple) 12%, transparent), transparent),
+    url('../assets/brand/patron-modular.svg');
+  background-size: auto, 200px 150px;
+  background-repeat: no-repeat, repeat;
+  background-position: center top, center top;
+  opacity: 0.25;
+}
+
+:root[data-theme='light'] body::before {
+  opacity: 0.08;
+}
+
 main {
-  background: var(--ml-bg);
+  background: transparent;
 }
 
 img,
@@ -51,8 +63,10 @@ a {
   transition: color var(--ml-dur-micro) var(--ml-ease-standard);
 }
 
-a:hover {
-  color: var(--ml-accent);
+@media (hover: hover) {
+  a:hover {
+    color: var(--ml-accent);
+  }
 }
 
 :focus-visible {
@@ -87,6 +101,22 @@ a:hover {
 .section {
   padding: clamp(4rem, 8vw, 7rem) 0;
   position: relative;
+}
+
+.section__bg-num {
+  position: absolute;
+  right: 4%;
+  top: 8%;
+  font-family: var(--ml-font-heading);
+  font-size: clamp(6rem, 22vw, 12rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: var(--ml-text);
+  opacity: 0.06;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
 }
 
 .section__eyebrow {
@@ -128,16 +158,24 @@ a:hover {
   font: 600 1rem var(--ml-font-body);
   text-decoration: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color var(--ml-dur-micro) var(--ml-ease-standard),
     color var(--ml-dur-micro) var(--ml-ease-standard),
-    transform var(--ml-dur-micro) var(--ml-ease-standard);
+    scale 140ms var(--ml-ease-standard);
 }
 
-.btn:hover {
-  background: var(--ml-button-hover-bg);
-  color: var(--ml-button-hover-text);
-  text-decoration: none;
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--ml-button-hover-bg);
+    color: var(--ml-button-hover-text);
+    text-decoration: none;
+  }
+
+  .btn--ghost:hover {
+    background: var(--ml-surface);
+    color: var(--ml-text);
+  }
 }
 
 .btn--ghost {
@@ -146,9 +184,28 @@ a:hover {
   box-shadow: inset 0 0 0 1px var(--ml-border);
 }
 
-.btn--ghost:hover {
-  background: var(--ml-surface);
-  color: var(--ml-text);
+/* Respuesta al presionar (P1) */
+.pressable,
+.btn,
+.projects__filter,
+.contact__link,
+.term__chip,
+.theme-toggle,
+.nav-toggle,
+.project-card {
+  transition: scale 140ms var(--ml-ease-standard);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pressable:active,
+.btn:active,
+.projects__filter:active,
+.contact__link:active,
+.term__chip:active,
+.theme-toggle:active,
+.nav-toggle:active,
+.project-card:active {
+  scale: 0.97;
 }
 
 .sr-only {
@@ -163,20 +220,31 @@ a:hover {
   border: 0;
 }
 
-/* Visible por defecto (sin JS). Solo se oculta si html.js está activo. */
-.reveal {
+/* Visible por defecto (sin JS). Solo se oculta con .js-motion. */
+.reveal,
+[data-reveal] {
   opacity: 1;
   transform: none;
 }
 
-html.js .reveal:not(.is-visible) {
+html.js-motion .reveal:not(.is-visible),
+html.js-motion [data-reveal]:not(.is-visible) {
   opacity: 0;
-  transform: translateY(24px);
+  transform: translateY(28px);
 }
 
-html.js .reveal.is-visible {
+html.js-motion .reveal.is-visible,
+html.js-motion [data-reveal].is-visible {
   opacity: 1;
   transform: none;
+}
+
+html.js-motion [data-project-card]:not(.is-visible):not(.is-hidden) {
+  opacity: 0;
+}
+
+html.js-motion [data-project-card].is-visible {
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -184,10 +252,28 @@ html.js .reveal.is-visible {
     scroll-behavior: auto;
   }
 
-  html.js .reveal:not(.is-visible),
-  .reveal {
+  body::before {
+    opacity: 0.12;
+  }
+
+  html.js-motion .reveal:not(.is-visible),
+  html.js-motion [data-reveal]:not(.is-visible),
+  .reveal,
+  [data-reveal],
+  html.js-motion [data-project-card]:not(.is-visible) {
     opacity: 1;
     transform: none;
+  }
+
+  .pressable:active,
+  .btn:active,
+  .projects__filter:active,
+  .contact__link:active,
+  .term__chip:active,
+  .theme-toggle:active,
+  .nav-toggle:active,
+  .project-card:active {
+    scale: 1;
   }
 
   *,

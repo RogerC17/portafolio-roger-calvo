@@ -9,30 +9,36 @@ const home = base.endsWith('/') ? base : `${base}/`;
 <section class="hero" id="inicio" data-hero>
   <canvas class="hero__dots" data-hero-dots aria-hidden="true"></canvas>
   <div class="hero__code" aria-hidden="true" data-hero-code></div>
+  <div class="hero__gridlines" aria-hidden="true"></div>
+  <div class="hero__glow" aria-hidden="true"></div>
+  <div class="hero__wash" aria-hidden="true"></div>
 
   <div class="container hero__grid">
     <div class="hero__copy">
-      <p class="hero__eyebrow">Bogotá · Colombia</p>
+      <p class="hero__eyebrow hero-enter" style="--enter-delay: 0ms">Bogotá · Colombia</p>
       <h1 class="hero__title" data-hero-title>
-        <span>Roger</span>
-        <span>Calvo</span>
+        <span class="hero-enter" style="--enter-delay: 0ms">Roger</span>
+        <span class="hero-enter" style="--enter-delay: 80ms">Calvo</span>
       </h1>
-      <p class="hero__role">{siteConfig.role}</p>
-      <p class="hero__specialties">
+      <p class="hero__role hero-enter" style="--enter-delay: 160ms">{siteConfig.role}</p>
+      <p class="hero__specialties hero-enter" style="--enter-delay: 220ms">
         {siteConfig.specialties.join(' · ')}
       </p>
-      <div class="hero__actions">
-        <a class="btn" href={`${home}#proyectos`}>Ver proyectos</a>
-        <a class="btn btn--ghost" href={`${home}#contacto`}>Contacto</a>
+      <div class="hero__actions hero-enter" style="--enter-delay: 280ms">
+        <a class="btn pressable" href={`${home}#proyectos`}>Ver proyectos</a>
+        <a class="btn btn--ghost pressable" href={`${home}#contacto`}>Contacto</a>
       </div>
-      <pre class="hero__terminal" aria-label="Terminal de presentación" data-hero-type>
+      <pre class="hero__terminal hero-enter" style="--enter-delay: 360ms" aria-label="Terminal de presentación" data-hero-type>
         <code><span class="prompt">$</span> <span data-type-cmd></span>
 <span data-type-out></span></code>
       </pre>
     </div>
 
-    <div class="hero__visual" data-hero-avatar>
+    <div class="hero__visual hero-enter hero-enter--avatar" style="--enter-delay: 150ms" data-hero-avatar>
       <Avatar />
+      <button type="button" class="hero__tilt pressable" data-tilt-toggle hidden aria-pressed="false">
+        Seguir inclinación
+      </button>
     </div>
   </div>
 </section>
@@ -50,7 +56,10 @@ const home = base.endsWith('/') ? base : `${base}/`;
   }
 
   .hero__dots,
-  .hero__code {
+  .hero__code,
+  .hero__gridlines,
+  .hero__glow,
+  .hero__wash {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -59,14 +68,54 @@ const home = base.endsWith('/') ? base : `${base}/`;
   }
 
   .hero__code {
-    opacity: 0.1;
     font-family: var(--ml-font-code);
     font-size: 0.72rem;
     line-height: 1.55;
     color: var(--ml-detail);
     white-space: pre;
     overflow: hidden;
-    mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  }
+
+  .hero__gridlines {
+    background: linear-gradient(
+        90deg,
+        transparent 0,
+        transparent calc(25% - 0.5px),
+        color-mix(in srgb, var(--ml-text) 10%, transparent) calc(25% - 0.5px),
+        color-mix(in srgb, var(--ml-text) 10%, transparent) calc(25% + 0.5px),
+        transparent calc(25% + 0.5px),
+        transparent calc(50% - 0.5px),
+        color-mix(in srgb, var(--ml-text) 10%, transparent) calc(50% - 0.5px),
+        color-mix(in srgb, var(--ml-text) 10%, transparent) calc(50% + 0.5px),
+        transparent calc(50% + 0.5px),
+        transparent calc(75% - 0.5px),
+        color-mix(in srgb, var(--ml-text) 10%, transparent) calc(75% - 0.5px),
+        color-mix(in srgb, var(--ml-text) 10%, transparent) calc(75% + 0.5px),
+        transparent calc(75% + 0.5px)
+      );
+    opacity: 0.55;
+  }
+
+  .hero__glow {
+    background: radial-gradient(
+      ellipse 70% 40% at 50% 18%,
+      color-mix(in srgb, var(--ml-mint) 28%, transparent),
+      transparent 70%
+    );
+    filter: blur(25px);
+    opacity: 0.55;
+  }
+
+  .hero__wash {
+    background:
+      linear-gradient(90deg, color-mix(in srgb, var(--ml-bg) 88%, transparent), transparent 42%),
+      linear-gradient(0deg, var(--ml-bg), transparent 38%);
+  }
+
+  @media (max-width: 800px) {
+    .hero__gridlines {
+      display: none;
+    }
   }
 
   .hero__grid {
@@ -138,12 +187,59 @@ const home = base.endsWith('/') ? base : `${base}/`;
   .hero__visual {
     display: grid;
     place-items: center;
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero__tilt {
+    margin-top: 0.75rem;
+    min-height: 44px;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    background: transparent;
+    color: var(--ml-text-muted);
+    font: 500 0.8rem var(--ml-font-body);
+    cursor: pointer;
+  }
+
+  /* Entrada CSS primer pintado (sin GSAP). Avatar LCP: solo Y. */
+  .hero-enter {
+    animation: hero-rise 900ms var(--ml-ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    animation-delay: var(--enter-delay, 0ms);
+  }
+
+  .hero-enter--avatar {
+    animation-name: hero-rise-avatar;
+    animation-duration: 900ms;
+  }
+
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      transform: translateY(80px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes hero-rise-avatar {
+    from {
+      transform: translateY(80px);
+    }
+    to {
+      transform: translateY(0);
+    }
   }
 
   @media (max-width: 900px) {
     .hero__grid {
       grid-template-columns: 1fr;
       text-align: center;
+      position: relative;
+      padding-top: clamp(3.5rem, 18vw, 5.5rem);
     }
 
     .hero__actions {
@@ -157,10 +253,47 @@ const home = base.endsWith('/') ? base : `${base}/`;
 
     .hero__visual {
       order: -1;
+      position: relative;
+      z-index: 2;
+      margin-top: -1.5rem;
+    }
+
+    /* Nombre gigante detrás del avatar (composición 3D Jack) */
+    .hero__copy {
+      position: relative;
+      z-index: 1;
     }
 
     .hero__title {
-      font-size: clamp(2.8rem, 14vw, 4.2rem);
+      position: absolute;
+      left: 50%;
+      top: -0.2em;
+      width: 100vw;
+      max-width: 100vw;
+      transform: translateX(-50%);
+      z-index: 0;
+      font-size: clamp(3.6rem, 21vw, 6rem);
+      pointer-events: none;
+      line-height: 0.85;
+      text-align: center;
+    }
+
+    .hero__title span {
+      display: inline;
+      margin-inline: 0.08em;
+    }
+
+    .hero__eyebrow {
+      position: relative;
+      z-index: 2;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-enter {
+      animation: none;
+      opacity: 1;
+      transform: none;
     }
   }
 </style>

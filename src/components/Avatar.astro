@@ -53,8 +53,11 @@ const poses = [
     position: relative;
     width: min(100%, 420px);
     margin-inline: auto;
-    pointer-events: none;
+    pointer-events: auto;
+    touch-action: pan-y;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: grab;
   }
 
   .avatar__stage {

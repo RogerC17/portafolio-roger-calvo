@@ -3,14 +3,15 @@ import { siteConfig, getVisibleContactLinks } from '../data/site';
 import { projects } from '../data/projects';
 
 const contacts = getVisibleContactLinks();
+const chips = ['help', 'proyectos', 'stack', 'contacto', 'clear'] as const;
 ---
 
 <section class="section terminal-section" id="terminal" aria-labelledby="terminal-title">
   <div class="container">
-    <p class="section__eyebrow">Terminal</p>
-    <h2 class="section__title" id="terminal-title">Explora con comandos</h2>
-    <p class="section__lead">
-      Alternativa por teclado a la navegación visual. Escribe <code>help</code> para ver los comandos.
+    <p class="section__eyebrow" data-reveal>Terminal</p>
+    <h2 class="section__title" id="terminal-title" data-reveal>Explora con comandos</h2>
+    <p class="section__lead" data-reveal>
+      Alternativa por teclado y táctil a la navegación visual. Escribe o toca un comando.
     </p>
 
     <div
@@ -21,9 +22,18 @@ const contacts = getVisibleContactLinks();
       data-stack={JSON.stringify(siteConfig.specialties)}
       data-contacts={JSON.stringify(contacts)}
     >
-      <div class="term__scan" aria-hidden="true"></div>
+      <div class="term__scan" data-term-scan aria-hidden="true"></div>
       <div class="term__output" data-term-output tabindex="0" aria-live="polite">
-        <p>Roger Calvo · terminal. Escribe <strong>help</strong> y pulsa Enter.</p>
+        <p>Roger Calvo · terminal. Escribe <strong>help</strong> o toca un chip.</p>
+      </div>
+      <div class="term__chips" role="group" aria-label="Comandos rápidos">
+        {
+          chips.map((c) => (
+            <button type="button" class="term__chip pressable" data-term-chip={c}>
+              {c}
+            </button>
+          ))
+        }
       </div>
       <form class="term__form" data-term-form>
         <label class="sr-only" for="term-input">Comando</label>
@@ -34,7 +44,9 @@ const contacts = getVisibleContactLinks();
           data-term-input
           type="text"
           autocomplete="off"
+          autocapitalize="off"
           spellcheck="false"
+          enterkeyhint="send"
           placeholder="help | proyectos | stack | contacto"
         />
       </form>
@@ -70,15 +82,18 @@ const contacts = getVisibleContactLinks();
   .term__scan {
     pointer-events: none;
     position: absolute;
-    inset: 0;
-    background: repeating-linear-gradient(
+    left: 0;
+    right: 0;
+    top: -20%;
+    height: 18%;
+    background: linear-gradient(
       to bottom,
-      transparent 0,
-      transparent 2px,
-      color-mix(in srgb, #8ff0ce 4%, transparent) 3px
+      transparent,
+      color-mix(in srgb, #8ff0ce 6%, transparent),
+      transparent
     );
-    opacity: 0.35;
-    mix-blend-mode: soft-light;
+    opacity: 0.9;
+    z-index: 1;
   }
 
   .term__output {
@@ -94,6 +109,26 @@ const contacts = getVisibleContactLinks();
 
   .term__output p {
     margin: 0 0 0.55rem;
+  }
+
+  .term__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding: 0 1rem 0.75rem;
+  }
+
+  .term__chip {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid #2a3448;
+    border-radius: 999px;
+    background: #1a2436;
+    color: #8ff0ce;
+    font: 500 0.85rem var(--ml-font-code);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .term__form {
@@ -117,7 +152,7 @@ const contacts = getVisibleContactLinks();
     border: 0;
     background: transparent;
     color: #f3f6fb;
-    font: 400 0.95rem var(--ml-font-code);
+    font: 400 16px var(--ml-font-code);
     outline: none;
   }
 
@@ -131,10 +166,6 @@ const contacts = getVisibleContactLinks();
     color: var(--ml-link);
     text-decoration: underline;
     text-underline-offset: 0.18em;
-  }
-
-  .term__fallback a:hover {
-    color: var(--ml-accent);
   }
 
   .term__output a {
@@ -155,6 +186,12 @@ const contacts = getVisibleContactLinks();
   @media (prefers-reduced-motion: reduce) {
     .term__scan {
       display: none;
+    }
+  }
+
+  @media (hover: hover) {
+    .term__fallback a:hover {
+      color: var(--ml-accent);
     }
   }
 </style>
