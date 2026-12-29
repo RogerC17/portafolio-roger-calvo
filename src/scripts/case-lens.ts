@@ -12,8 +12,6 @@ export function initCaseLens() {
   const MAG = 1.65;
 
   let lensOn = !coarse && !reduce;
-  let xTo: ((v: number) => void) | null = null;
-  let yTo: ((v: number) => void) | null = null;
   let pressTimer = 0;
   let leaveTimer = 0;
 
@@ -25,6 +23,13 @@ export function initCaseLens() {
   let tX = 0;
   let tY = 0;
   let tiltRaf = 0;
+
+  // Seguimiento de lupa en % (sin unit inválida de GSAP)
+  let lensX = 50;
+  let lensY = 50;
+  let targetLX = 50;
+  let targetLY = 50;
+  let lensRaf = 0;
 
   const tickTilt = () => {
     const dt = Math.min(0.05, 1 / 60);
@@ -47,28 +52,42 @@ export function initCaseLens() {
     if (!tiltRaf) tiltRaf = requestAnimationFrame(tickTilt);
   };
 
+  const paintLens = (xPct: number, yPct: number) => {
+    lens.style.left = `${xPct}%`;
+    lens.style.top = `${yPct}%`;
+    lens.style.backgroundSize = `${MAG * 100}%`;
+    lens.style.backgroundPosition = `${xPct}% ${yPct}%`;
+    if (ink) {
+      ink.style.left = `${xPct}%`;
+      ink.style.top = `${yPct}%`;
+    }
+  };
+
+  const tickLens = () => {
+    lensX += (targetLX - lensX) * 0.28;
+    lensY += (targetLY - lensY) * 0.28;
+    paintLens(lensX, lensY);
+    if (Math.abs(targetLX - lensX) > 0.05 || Math.abs(targetLY - lensY) > 0.05) {
+      lensRaf = requestAnimationFrame(tickLens);
+    } else {
+      lensRaf = 0;
+      paintLens(targetLX, targetLY);
+    }
+  };
+
   const placeLens = (clientX: number, clientY: number) => {
     const rect = media.getBoundingClientRect();
     const xPct = ((clientX - rect.left) / rect.width) * 100;
     const yPct = ((clientY - rect.top) / rect.height) * 100;
     lens.style.opacity = '1';
     if (ink) ink.style.opacity = '1';
-
-    if (xTo && yTo) {
-      xTo(xPct);
-      yTo(yPct);
-    } else {
-      lens.style.left = `${xPct}%`;
-      lens.style.top = `${yPct}%`;
-      if (ink) {
-        ink.style.left = `${xPct}%`;
-        ink.style.top = `${yPct}%`;
-      }
+    targetLX = Math.min(100, Math.max(0, xPct));
+    targetLY = Math.min(100, Math.max(0, yPct));
+    if (reduce) {
+      paintLens(targetLX, targetLY);
+    } else if (!lensRaf) {
+      lensRaf = requestAnimationFrame(tickLens);
     }
-
-    // Imagen ×1.65 centrada bajo la lupa
-    lens.style.backgroundSize = `${MAG * 100}%`;
-    lens.style.backgroundPosition = `${xPct}% ${yPct}%`;
     if (img) img.style.filter = 'brightness(0.9)';
   };
 
@@ -78,35 +97,13 @@ export function initCaseLens() {
     if (img) img.style.filter = '';
   };
 
-  const setLensMode = async (on: boolean) => {
+  const setLensMode = (on: boolean) => {
     lensOn = on;
     detailBtn.setAttribute('aria-pressed', String(on));
     detailBtn.textContent = on ? 'Cerrar lupa' : 'Lupa';
     media.classList.toggle('is-lens', on);
     media.style.touchAction = on ? 'none' : '';
     if (!on) hideLens();
-
-    if (on && !xTo) {
-      const { default: gsap } = await import('gsap');
-      gsap.set(lens, { left: '50%', top: '50%' });
-      if (ink) gsap.set(ink, { left: '50%', top: '50%' });
-      const lx = gsap.quickTo(lens, 'left', { duration: 0.18, ease: 'power3.out', unit: '%' });
-      const ly = gsap.quickTo(lens, 'top', { duration: 0.18, ease: 'power3.out', unit: '%' });
-      const ix = ink
-        ? gsap.quickTo(ink, 'left', { duration: 0.18, ease: 'power3.out', unit: '%' })
-        : null;
-      const iy = ink
-        ? gsap.quickTo(ink, 'top', { duration: 0.18, ease: 'power3.out', unit: '%' })
-        : null;
-      xTo = (v) => {
-        lx(v);
-        ix?.(v);
-      };
-      yTo = (v) => {
-        ly(v);
-        iy?.(v);
-      };
-    }
   };
 
   // Entrada de bloques (700 ms, stagger 70 ms)
@@ -133,10 +130,10 @@ export function initCaseLens() {
   detailBtn.setAttribute('aria-pressed', String(lensOn));
   if (!coarse) {
     detailBtn.hidden = true;
-    void setLensMode(true);
+    setLensMode(true);
   }
 
-  detailBtn.addEventListener('click', () => void setLensMode(!lensOn));
+  detailBtn.addEventListener('click', () => setLensMode(!lensOn));
 
   media.addEventListener(
     'pointermove',
@@ -164,11 +161,19 @@ export function initCaseLens() {
 
   media.addEventListener('pointerdown', (e) => {
     if (!coarse) return;
+    // Evita que el navegador cancele el gesto antes del long-press
+    media.style.touchAction = 'none';
     pressTimer = window.setTimeout(() => {
-      void setLensMode(true);
+      setLensMode(true);
       placeLens(e.clientX, e.clientY);
     }, 300);
   });
-  media.addEventListener('pointerup', () => window.clearTimeout(pressTimer));
-  media.addEventListener('pointercancel', () => window.clearTimeout(pressTimer));
+  media.addEventListener('pointerup', () => {
+    window.clearTimeout(pressTimer);
+    if (!lensOn) media.style.touchAction = '';
+  });
+  media.addEventListener('pointercancel', () => {
+    window.clearTimeout(pressTimer);
+    if (!lensOn) media.style.touchAction = '';
+  });
 }

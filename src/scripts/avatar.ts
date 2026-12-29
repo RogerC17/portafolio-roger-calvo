@@ -59,11 +59,16 @@ export function initAvatar() {
     else delete document.documentElement.dataset.avatarBusy;
   };
 
-  // Magnet (3D Jack): padding 150, strength 3, 0.3s ease-out / 0.6s ease-in-out
-  const magnetHost = document.querySelector<HTMLElement>('[data-hero-avatar]') ?? root;
+  // Magnet (3D Jack) en el nodo interno: GSAP anima [data-hero-avatar] (respiración/paralaje)
+  const magnetHost = root;
   let magnetOn = false;
+  const baseRect = () => {
+    // Rect en reposo: quitar transform temporalmente no; usamos el wrap externo estable
+    const wrap = document.querySelector<HTMLElement>('[data-hero-avatar]');
+    return (wrap ?? magnetHost).getBoundingClientRect();
+  };
   const applyMagnet = (clientX: number, clientY: number) => {
-    const rect = magnetHost.getBoundingClientRect();
+    const rect = baseRect();
     const pad = 150;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
