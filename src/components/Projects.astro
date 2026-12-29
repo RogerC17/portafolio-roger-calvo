@@ -1,0 +1,206 @@
+---
+import { projects } from '../data/projects';
+
+const base = import.meta.env.BASE_URL;
+const home = base.endsWith('/') ? base : `${base}/`;
+const filters = [
+  { id: 'all', label: 'Todos' },
+  { id: 'frontend', label: 'Frontend' },
+  { id: 'fullstack', label: 'Full stack' },
+  { id: 'ar', label: 'AR' },
+] as const;
+---
+
+<section class="section projects" id="proyectos" data-projects>
+  <div class="container">
+    <p class="section__eyebrow">01 · Proyectos</p>
+    <h2 class="section__title">Trabajo público</h2>
+    <p class="section__lead">
+      Cuatro proyectos abiertos: sitios interactivos, portafolios y una demo de guía cultural con AR.
+    </p>
+
+    <div class="projects__filters" role="group" aria-label="Filtrar proyectos">
+      {
+        filters.map((f, i) => (
+          <button
+            type="button"
+            class:list={['projects__filter', i === 0 && 'is-active']}
+            data-filter={f.id}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+          >
+            {f.label}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="projects__bento" data-bento>
+      {
+        projects.map((project) => (
+          <article
+            class:list={['project-card', project.featured && 'project-card--featured']}
+            data-project-card
+            data-filters={project.filters.join(' ')}
+          >
+            <a class="project-card__link" href={`${home}proyectos/${project.slug}/`}>
+              <div class="project-card__media" style={`--cover: ${project.coverHue}`}>
+                <img
+                  src={`${base}images/projects/${project.slug}-640.webp`}
+                  srcset={`${base}images/projects/${project.slug}-640.webp 640w, ${base}images/projects/${project.slug}-960.webp 960w`}
+                  sizes="(max-width: 700px) 100vw, 50vw"
+                  width="640"
+                  height="400"
+                  alt={`Portada del proyecto ${project.title}`}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div class="project-card__body">
+                <h3>{project.title}</h3>
+                <p>{project.short}</p>
+                <ul class="project-card__stack">
+                  {project.stack.slice(0, 4).map((tech) => (
+                    <li>{tech}</li>
+                  ))}
+                </ul>
+              </div>
+            </a>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .projects__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .projects__filter {
+    min-height: 44px;
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--ml-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ml-text);
+    font: 500 0.92rem var(--ml-font-body);
+    cursor: pointer;
+    transition:
+      background-color 160ms var(--ml-ease-standard),
+      border-color 160ms var(--ml-ease-standard),
+      opacity 160ms var(--ml-ease-standard);
+  }
+
+  .projects__filter.is-active {
+    background: var(--ml-button-bg);
+    border-color: transparent;
+    color: var(--ml-button-text);
+  }
+
+  .projects__bento {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1rem;
+  }
+
+  .project-card {
+    grid-column: span 3;
+    border: 1px solid var(--ml-border);
+    border-radius: calc(var(--ml-radius) + 4px);
+    background: var(--ml-surface);
+    overflow: hidden;
+    transition:
+      opacity 160ms var(--ml-ease-standard),
+      transform var(--ml-dur-page) var(--ml-ease-emphasized);
+  }
+
+  .project-card--featured {
+    grid-column: span 6;
+  }
+
+  .project-card.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .project-card__link {
+    display: grid;
+    color: inherit;
+    text-decoration: none;
+    height: 100%;
+  }
+
+  .project-card--featured .project-card__link {
+    grid-template-columns: 1.2fr 1fr;
+  }
+
+  .project-card__media {
+    background: var(--cover, var(--ml-surface-dark));
+    min-height: 180px;
+  }
+
+  .project-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    min-height: 180px;
+  }
+
+  .project-card__body {
+    padding: 1.25rem 1.35rem 1.5rem;
+  }
+
+  .project-card__body h3 {
+    margin: 0 0 0.5rem;
+    font-family: var(--ml-font-heading);
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+  }
+
+  .project-card__body p {
+    margin: 0 0 1rem;
+    color: var(--ml-text-muted);
+    font-size: 0.95rem;
+  }
+
+  .project-card__stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .project-card__stack li {
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--ml-border);
+    font-family: var(--ml-font-code);
+    font-size: 0.72rem;
+    color: var(--ml-text-muted);
+  }
+
+  @media (max-width: 800px) {
+    .projects__bento {
+      grid-template-columns: 1fr;
+    }
+
+    .project-card,
+    .project-card--featured {
+      grid-column: span 1;
+    }
+
+    .project-card--featured .project-card__link {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

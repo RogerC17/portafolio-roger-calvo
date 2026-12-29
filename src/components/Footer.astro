@@ -1,0 +1,110 @@
+---
+import { siteConfig, getVisibleContactLinks } from '../data/site';
+
+const base = import.meta.env.BASE_URL;
+const year = new Date().getFullYear();
+const contacts = getVisibleContactLinks();
+---
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <div class="site-footer__brand">
+      <p class="site-footer__name">{siteConfig.name}</p>
+      <p class="site-footer__role">{siteConfig.role} · {siteConfig.location}</p>
+    </div>
+
+    <ul class="site-footer__links">
+      {
+        contacts.map((c) => (
+          <li>
+            <a
+              href={c.href}
+              {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              {c.href.startsWith('mailto:') ? 'Correo' : c.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="site-footer__credit">
+      <img
+        class="site-footer__symbol"
+        src={`${base}images/brand/mattlogic-simbolo-menta.svg`}
+        width="20"
+        height="20"
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+      <span>{siteConfig.footerCredit}</span>
+    </p>
+
+    <p class="site-footer__copy">© {year} {siteConfig.name}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--ml-border);
+    background: #101827;
+    color: #f3f6fb;
+    padding: 2.5rem 0 2rem;
+  }
+
+  .site-footer__inner {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .site-footer__name {
+    margin: 0;
+    font-family: var(--ml-font-heading);
+    font-weight: 600;
+    font-size: 1.15rem;
+  }
+
+  .site-footer__role {
+    margin: 0.35rem 0 0;
+    color: #a7b0c0;
+    font-size: 0.92rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .site-footer__links a {
+    color: #8e89ff;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .site-footer__credit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0.5rem 0 0;
+    color: #a7b0c0;
+    font-size: 0.9rem;
+  }
+
+  .site-footer__symbol {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .site-footer__copy {
+    margin: 0;
+    color: #a7b0c0;
+    font-size: 0.85rem;
+  }
+</style>

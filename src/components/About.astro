@@ -1,0 +1,102 @@
+---
+const base = import.meta.env.BASE_URL;
+---
+
+<section class="section about" id="sobre-mi">
+  <div class="container about__grid">
+    <div class="about__copy reveal" data-reveal>
+      <p class="section__eyebrow">02 · Sobre mí</p>
+      <h2 class="section__title">Construyo software con criterio</h2>
+      <p>
+        Soy Roger Calvo, desarrollador de software en Bogotá. Trabajo en backend, frontend,
+        infraestructura y automatización: desde plataformas web y sitios a medida hasta flujos que
+        conectan lo que ya usas (como un pedido por WhatsApp) sin inventar complejidad de más.
+      </p>
+      <p>
+        Me importa que la interfaz se sienta clara, que el código se pueda mantener y que la
+        accesibilidad y el rendimiento no queden para “después”. Este portafolio es también una
+        demostración: tipografía, movimiento con ritmo, tema claro/oscuro y un despliegue estático
+        listo para GitHub Pages.
+      </p>
+      <p>
+        Si buscas a alguien que combine implementación sólida con cuidado visual y técnico, hablemos.
+      </p>
+    </div>
+
+    <figure class="about__photo reveal" data-reveal>
+      <div class="about__frame">
+        <img
+          class="about__img"
+          src={`${base}images/about/foto-sobre-mi-720.webp`}
+          srcset={`${base}images/about/foto-sobre-mi-480.webp 480w, ${base}images/about/foto-sobre-mi-720.webp 720w, ${base}images/about/foto-sobre-mi-960.webp 960w`}
+          sizes="(max-width: 700px) 80vw, 360px"
+          width="720"
+          height="900"
+          alt="Retrato profesional de Roger Calvo"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <figcaption class="sr-only">Roger Calvo, desarrollador de software</figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .about__grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: center;
+  }
+
+  .about__copy p {
+    color: var(--ml-text-muted);
+    max-width: 40rem;
+  }
+
+  .about__copy p + p {
+    margin-top: 1rem;
+  }
+
+  .about__frame {
+    position: relative;
+    border-radius: calc(var(--ml-radius) + 6px);
+    overflow: hidden;
+    border: 1px solid var(--ml-border);
+    background: #000;
+    /* Tratamiento de marca solo con color/luz (sin alterar rasgos) */
+    isolation: isolate;
+  }
+
+  .about__frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(115deg, color-mix(in srgb, #8ff0ce 16%, transparent), transparent 42%),
+      linear-gradient(295deg, color-mix(in srgb, #726bff 14%, transparent), transparent 45%),
+      radial-gradient(circle at 30% 20%, transparent 40%, color-mix(in srgb, #101827 28%, transparent));
+    mix-blend-mode: soft-light;
+  }
+
+  .about__img {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    filter: contrast(1.04) saturate(0.92);
+  }
+
+  @media (max-width: 800px) {
+    .about__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .about__photo {
+      max-width: 360px;
+      margin-inline: auto;
+      order: -1;
+    }
+  }
+</style>

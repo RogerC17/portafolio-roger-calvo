@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Projects from '../components/Projects.astro';
+import About from '../components/About.astro';
+import Skills from '../components/Skills.astro';
+import Terminal from '../components/Terminal.astro';
+import Contact from '../components/Contact.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<BaseLayout canonicalPath="/">
+  <Header />
+  <main id="contenido">
+    <Hero />
+    <Projects />
+    <About />
+    <Skills />
+    <Terminal />
+    <Contact />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+  import '../scripts/main.ts';
+</script>

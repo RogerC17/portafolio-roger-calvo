@@ -1,0 +1,144 @@
+---
+import { siteConfig, getVisibleContactLinks } from '../data/site';
+import { projects } from '../data/projects';
+
+const contacts = getVisibleContactLinks();
+---
+
+<section class="section terminal-section" id="terminal" aria-labelledby="terminal-title">
+  <div class="container">
+    <p class="section__eyebrow">Terminal</p>
+    <h2 class="section__title" id="terminal-title">Explora con comandos</h2>
+    <p class="section__lead">
+      Alternativa por teclado a la navegación visual. Escribe <code>help</code> para ver los comandos.
+    </p>
+
+    <div
+      class="term"
+      data-terminal
+      data-name={siteConfig.name}
+      data-projects={JSON.stringify(projects.map((p) => ({ title: p.title, slug: p.slug })))}
+      data-stack={JSON.stringify(siteConfig.specialties)}
+      data-contacts={JSON.stringify(contacts)}
+    >
+      <div class="term__scan" aria-hidden="true"></div>
+      <div class="term__output" data-term-output tabindex="0" aria-live="polite">
+        <p>Roger Calvo · terminal. Escribe <strong>help</strong> y pulsa Enter.</p>
+      </div>
+      <form class="term__form" data-term-form>
+        <label class="sr-only" for="term-input">Comando</label>
+        <span class="term__prompt" aria-hidden="true">$</span>
+        <input
+          id="term-input"
+          class="term__input"
+          data-term-input
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="help | proyectos | stack | contacto"
+        />
+      </form>
+    </div>
+
+    <p class="term__fallback">
+      Sin terminal:
+      {
+        contacts.map((c, i) => (
+          <>
+            {i > 0 && ' · '}
+            <a href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+              {c.label}
+            </a>
+          </>
+        ))
+      }
+    </p>
+  </div>
+</section>
+
+<style>
+  .term {
+    position: relative;
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    background: #101827;
+    color: #f3f6fb;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8ff0ce 12%, transparent);
+  }
+
+  .term__scan {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 2px,
+      color-mix(in srgb, #8ff0ce 4%, transparent) 3px
+    );
+    opacity: 0.35;
+    mix-blend-mode: soft-light;
+  }
+
+  .term__output {
+    position: relative;
+    min-height: 180px;
+    max-height: 280px;
+    overflow: auto;
+    padding: 1.1rem 1.2rem;
+    font-family: var(--ml-font-code);
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .term__output p {
+    margin: 0 0 0.55rem;
+  }
+
+  .term__output a {
+    color: #8e89ff;
+  }
+
+  .term__form {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.85rem 1.1rem;
+    border-top: 1px solid #2a3448;
+    background: #1a2436;
+  }
+
+  .term__prompt {
+    color: #8ff0ce;
+    font-family: var(--ml-font-code);
+  }
+
+  .term__input {
+    flex: 1;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: #f3f6fb;
+    font: 400 0.95rem var(--ml-font-code);
+    outline: none;
+  }
+
+  .term__fallback {
+    margin: 1rem 0 0;
+    color: var(--ml-text-muted);
+    font-size: 0.95rem;
+  }
+
+  code {
+    font-family: var(--ml-font-code);
+    font-size: 0.9em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .term__scan {
+      display: none;
+    }
+  }
+</style>

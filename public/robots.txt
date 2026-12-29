@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rogerc17.github.io/portafolio-roger-calvo/sitemap-index.xml

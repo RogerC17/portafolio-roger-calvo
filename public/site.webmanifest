@@ -1,0 +1,23 @@
+{
+  "name": "Roger Calvo · Desarrollador de software",
+  "short_name": "Roger Calvo",
+  "description": "Portafolio personal de Roger Calvo: backend, frontend, infraestructura y automatización.",
+  "start_url": "/portafolio-roger-calvo/",
+  "scope": "/portafolio-roger-calvo/",
+  "display": "standalone",
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "lang": "es-CO",
+  "icons": [
+    {
+      "src": "/portafolio-roger-calvo/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/portafolio-roger-calvo/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
