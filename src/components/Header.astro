@@ -6,8 +6,9 @@ const homeHref = base.endsWith('/') ? base : `${base}/`;
 ---
 
 <header class="site-header" data-header>
+  <div class="read-progress" data-read-progress aria-hidden="true"></div>
   <div class="site-header__inner container">
-    <a class="site-header__brand" href={homeHref}>{siteConfig.name}</a>
+    <a class="site-header__brand pressable" href={homeHref}>{siteConfig.name}</a>
 
     <div class="site-header__meta" aria-hidden="true">
       <time class="site-header__clock" data-bogota-clock>Bogotá · --:--:--</time>
@@ -18,8 +19,9 @@ const homeHref = base.endsWith('/') ? base : `${base}/`;
         {
           siteConfig.nav.map((item) => (
             <li>
-              <a class="site-header__link" href={`${homeHref}#${item.id}`}>
+              <a class="site-header__link pressable" href={`${homeHref}#${item.id}`}>
                 <span class="site-header__num">{item.number}</span>
+                <span class="site-header__slash" aria-hidden="true">/</span>
                 {item.label}
               </a>
             </li>
@@ -31,7 +33,7 @@ const homeHref = base.endsWith('/') ? base : `${base}/`;
     <div class="site-header__actions">
       <button
         type="button"
-        class="theme-toggle"
+        class="theme-toggle pressable"
         data-theme-toggle
         aria-label="Cambiar tema"
       >
@@ -40,32 +42,43 @@ const homeHref = base.endsWith('/') ? base : `${base}/`;
       </button>
       <button
         type="button"
-        class="nav-toggle"
+        class="nav-toggle pressable"
         data-nav-toggle
         aria-expanded="false"
         aria-controls="menu-movil"
         aria-label="Abrir menú"
       >
-        <span></span><span></span>
+        <span class="nav-toggle__bars" aria-hidden="true">
+          <span></span><span></span>
+        </span>
       </button>
     </div>
   </div>
 
   <div class="site-header__drawer" id="menu-movil" data-nav-drawer hidden>
-    <nav aria-label="Móvil">
-      <ul>
-        {
-          siteConfig.nav.map((item) => (
-            <li>
-              <a href={`${homeHref}#${item.id}`} data-nav-close>
-                <span>{item.number}</span>
-                {item.label}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
+    <div class="site-header__backdrop" data-nav-backdrop data-nav-close tabindex="-1"></div>
+    <div class="site-header__panel">
+      <time class="site-header__drawer-clock" data-bogota-clock-drawer>Bogotá · --:--:--</time>
+      <nav aria-label="Móvil">
+        <ul>
+          {
+            siteConfig.nav.map((item) => (
+              <li>
+                <a
+                  class="pressable"
+                  href={`${homeHref}#${item.id}`}
+                  data-nav-close
+                  data-nav-item
+                >
+                  <span>{item.number} /</span>
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
   </div>
 </header>
 
@@ -77,6 +90,18 @@ const homeHref = base.endsWith('/') ? base : `${base}/`;
     backdrop-filter: blur(14px);
     background: color-mix(in srgb, var(--ml-bg) 82%, transparent);
     border-bottom: 1px solid var(--ml-border);
+  }
+
+  .read-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    transform-origin: left center;
+    transform: scaleX(0);
+    background: var(--ml-detail);
+    pointer-events: none;
   }
 
   .site-header__inner {
@@ -132,7 +157,15 @@ const homeHref = base.endsWith('/') ? base : `${base}/`;
 
   .site-header__num {
     font-family: var(--ml-font-code);
-    font-size: 0.75rem;
+    font-size: 0.5rem;
+    letter-spacing: -0.01em;
+    color: var(--ml-text-muted);
+    text-transform: uppercase;
+  }
+
+  .site-header__slash {
+    font-family: var(--ml-font-code);
+    font-size: 0.5rem;
     color: var(--ml-text-muted);
   }
 
@@ -154,6 +187,7 @@ const homeHref = base.endsWith('/') ? base : `${base}/`;
     background: var(--ml-surface);
     color: var(--ml-text);
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .theme-toggle__icon--moon {
@@ -170,21 +204,64 @@ const homeHref = base.endsWith('/') ? base : `${base}/`;
 
   .nav-toggle {
     display: none;
-    flex-direction: column;
+    position: relative;
+  }
+
+  .nav-toggle__bars {
+    display: grid;
     gap: 6px;
   }
 
-  .nav-toggle span {
+  .nav-toggle__bars span {
     display: block;
     width: 18px;
     height: 2px;
     background: currentColor;
+    transition: transform 180ms var(--ml-ease-standard);
+    transform-origin: center;
+  }
+
+  .nav-toggle.is-open .nav-toggle__bars span:first-child {
+    transform: translateY(4px) rotate(45deg);
+  }
+
+  .nav-toggle.is-open .nav-toggle__bars span:last-child {
+    transform: translateY(-4px) rotate(-45deg);
   }
 
   .site-header__drawer {
-    border-top: 1px solid var(--ml-border);
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    height: 100dvh;
+    pointer-events: none;
+  }
+
+  .site-header__drawer.is-open {
+    pointer-events: auto;
+  }
+
+  .site-header__backdrop {
+    position: absolute;
+    inset: 0;
     background: var(--ml-bg);
-    padding: 1rem 1.25rem 1.5rem;
+  }
+
+  .site-header__panel {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    align-content: center;
+    gap: 2rem;
+    min-height: 100%;
+    padding: 5rem 1.5rem 2.5rem;
+    background: var(--ml-bg);
+  }
+
+  .site-header__drawer-clock {
+    font-family: var(--ml-font-code);
+    font-size: 0.9rem;
+    color: var(--ml-text-muted);
   }
 
   .site-header__drawer ul {
@@ -192,22 +269,27 @@ const homeHref = base.endsWith('/') ? base : `${base}/`;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 0.35rem;
+    gap: 0.5rem;
   }
 
   .site-header__drawer a {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    min-height: 44px;
+    gap: 0.9rem;
+    min-height: 52px;
     color: var(--ml-text);
     text-decoration: none;
-    font-size: 1.05rem;
+    font-family: var(--ml-font-heading);
+    font-size: 28px;
+    line-height: 32px;
+    font-weight: 600;
+    letter-spacing: -0.84px;
   }
 
   .site-header__drawer span {
     font-family: var(--ml-font-code);
-    color: var(--ml-text-muted);
+    font-size: 0.85rem;
+    color: var(--ml-detail);
   }
 
   @media (max-width: 900px) {

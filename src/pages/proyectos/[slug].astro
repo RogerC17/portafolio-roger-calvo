@@ -20,17 +20,22 @@ const base = import.meta.env.BASE_URL;
 const home = base.endsWith('/') ? base : `${base}/`;
 const title = `${project.title} · ${siteConfig.name}`;
 const description = project.short;
+const cover960 = `${project.slug}-960.webp`;
+const cover640 = `${project.slug}-640.webp`;
+const coverSrc = `${base}images/projects/${cover960}`;
+const coverAlt = project.shots[0]?.alt ?? `Vista del proyecto ${project.title}`;
+const note = project.stack.slice(0, 3).join(' · ');
 ---
 
 <BaseLayout title={title} description={description} canonicalPath={`/proyectos/${project.slug}/`}>
   <Header />
   <main id="contenido" class="case">
-    <article class="container case__article">
+    <article class="container case__article" style={`view-transition-name: case-${project.slug}`}>
       <p class="case__back">
-        <a href={`${home}#proyectos`}>← Volver a proyectos</a>
+        <a class="pressable" href={`${home}#proyectos`}>← Volver a proyectos</a>
       </p>
 
-      <header class="case__hero">
+      <header class="case__hero case__enter">
         <p class="section__eyebrow">Caso de estudio · {project.year}</p>
         <h1 class="case__title">{project.title}</h1>
         <p class="case__short">{project.short}</p>
@@ -51,79 +56,78 @@ const description = project.short;
         <div class="case__actions">
           {
             project.demo && (
-              <a class="btn" href={project.demo} target="_blank" rel="noopener noreferrer">
+              <a class="btn pressable" href={project.demo} target="_blank" rel="noopener noreferrer">
                 Ver demo
               </a>
             )
           }
-          <a class="btn btn--ghost" href={project.repo} target="_blank" rel="noopener noreferrer">
+          <a class="btn btn--ghost pressable" href={project.repo} target="_blank" rel="noopener noreferrer">
             Código en GitHub
           </a>
         </div>
       </header>
 
-      <figure class="case__cover" data-case-media>
+      <figure class="case__cover case__enter" data-case-media>
         <img
-          src={`${base}images/projects/${project.slug}-960.webp`}
-          srcset={`${base}images/projects/${project.slug}-640.webp 640w, ${base}images/projects/${project.slug}-960.webp 960w`}
+          data-case-img
+          src={coverSrc}
+          srcset={`${base}images/projects/${cover640} 640w, ${coverSrc} 960w`}
           sizes="(max-width: 900px) 100vw, 960px"
           width="960"
           height="600"
-          alt={`Vista del proyecto ${project.title}`}
+          alt={coverAlt}
           loading="eager"
           decoding="async"
         />
-        <div class="case__lens" data-case-lens aria-hidden="true"></div>
-        <button type="button" class="case__detail-btn" data-case-detail>
-          Ver detalle
+        <div
+          class="case__lens"
+          data-case-lens
+          aria-hidden="true"
+          style={`background-image: url('${coverSrc}')`}
+        ></div>
+        <div class="case__ink" data-case-ink aria-hidden="true">
+          <code>{note}</code>
+        </div>
+        <button type="button" class="case__detail-btn pressable" data-case-detail aria-pressed="false">
+          Lupa
         </button>
       </figure>
 
-      <section class="case__block">
+      <section class="case__block case__enter">
         <h2>Contexto y objetivo</h2>
         <p>{project.context}</p>
       </section>
 
-      <section class="case__block">
+      <section class="case__block case__enter">
         <h2>Proceso</h2>
         <ol>
           {project.process.map((step) => <li>{step}</li>)}
         </ol>
       </section>
 
-      <section class="case__block">
+      <section class="case__block case__enter">
         <h2>Solución</h2>
-        <p>
-          La solución se concentra en una experiencia usable en el navegador, con el stack
-          {` ${project.stack.join(', ')}`}, publicada de forma estática cuando aplica.
-        </p>
+        <p>Capturas del proyecto ({project.stack.join(', ')}):</p>
         <div class="case__gallery">
-          <figure>
-            <img
-              src={`${base}images/projects/${project.slug}-640.webp`}
-              width="640"
-              height="400"
-              alt={`Detalle visual de ${project.title}`}
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>Composición visual del caso.</figcaption>
-          </figure>
-          <figure>
-            <img
-              src={`${base}images/projects/${project.slug}-960.webp`}
-              width="960"
-              height="600"
-              alt={`Otra vista de ${project.title}`}
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>Vista ampliada para revisar tipografía y contraste.</figcaption>
-          </figure>
+          {
+            project.shots.map((shot) => (
+              <figure>
+                <img
+                  src={`${base}images/projects/${shot.src}`}
+                  width="960"
+                  height="600"
+                  alt={shot.alt}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption>{shot.caption}</figcaption>
+              </figure>
+            ))
+          }
         </div>
       </section>
 
-      <section class="case__block">
+      <section class="case__block case__enter">
         <h2>Retos</h2>
         <ul class="case__challenges">
           {
@@ -137,7 +141,7 @@ const description = project.short;
         </ul>
       </section>
 
-      <section class="case__block">
+      <section class="case__block case__enter">
         <h2>Resultado y aprendizajes</h2>
         <p>{project.outcome}</p>
         <ul>
@@ -146,7 +150,7 @@ const description = project.short;
       </section>
 
       <nav class="case__next" aria-label="Siguiente proyecto">
-        <a href={`${home}proyectos/${next.slug}/`}>
+        <a class="pressable" href={`${home}proyectos/${next.slug}/`}>
           <span>Siguiente</span>
           <strong>{next.title}</strong>
         </a>
@@ -159,45 +163,25 @@ const description = project.short;
 <script>
   import { initTheme } from '../../scripts/theme';
   import { initHeader } from '../../scripts/header';
+  import { initCaseLens } from '../../scripts/case-lens';
 
+  document.documentElement.classList.add('js');
   initTheme();
   initHeader();
-
-  const media = document.querySelector<HTMLElement>('[data-case-media]');
-  const lens = document.querySelector<HTMLElement>('[data-case-lens]');
-  const detailBtn = document.querySelector<HTMLButtonElement>('[data-case-detail]');
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
-
-  if (media && lens) {
-    if (touch || reduce) {
-      lens.style.display = 'none';
-      detailBtn?.addEventListener('click', () => {
-        media.classList.toggle('is-zoomed');
-      });
-    } else {
-      detailBtn?.setAttribute('hidden', '');
-      media.addEventListener('pointermove', (e) => {
-        const rect = media.getBoundingClientRect();
-        const x = ((e.clientX - rect.left) / rect.width) * 100;
-        const y = ((e.clientY - rect.top) / rect.height) * 100;
-        lens.style.opacity = '1';
-        lens.style.left = `${x}%`;
-        lens.style.top = `${y}%`;
-        const img = media.querySelector('img');
-        if (img) {
-          img.style.transformOrigin = `${x}% ${y}%`;
-          img.style.transform = 'scale(1.35)';
-        }
-      });
-      media.addEventListener('pointerleave', () => {
-        lens.style.opacity = '0';
-        const img = media.querySelector('img');
-        if (img) img.style.transform = 'scale(1)';
-      });
-    }
-  }
+  initCaseLens();
 </script>
+
+<style is:global>
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 600ms;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+</style>
 
 <style>
   .case {
@@ -256,34 +240,78 @@ const description = project.short;
     overflow: hidden;
     border: 1px solid var(--ml-border);
     background: var(--ml-surface);
+    transform-style: preserve-3d;
+    will-change: transform;
   }
 
   .case__cover img {
     width: 100%;
-    transition: transform 300ms var(--ml-ease-standard);
+    display: block;
   }
 
   .case__cover.is-zoomed img {
-    transform: scale(1.25);
+    transform: scale(1.2);
+    transform-origin: center;
+  }
+
+  .case__cover.is-lens {
+    cursor: none;
   }
 
   .case__lens {
     position: absolute;
-    width: 120px;
-    height: 120px;
-    margin: -60px 0 0 -60px;
-    border: 2px solid #8ff0ce;
+    width: 140px;
+    height: 140px;
+    margin: -70px 0 0 -70px;
+    border: 2px solid var(--ml-detail);
     border-radius: 50%;
     pointer-events: none;
     opacity: 0;
-    box-shadow: 0 0 0 1px rgb(16 24 39 / 0.4);
-    transition: opacity 160ms var(--ml-ease-standard);
+    overflow: hidden;
+    background-repeat: no-repeat;
+    background-color: var(--ml-surface);
+    box-shadow:
+      inset 0 0 14px rgb(16 24 39 / 0.35),
+      0 0 0 1px rgb(16 24 39 / 0.25);
+    z-index: 2;
+  }
+
+  .case__lens::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(60% 55% at 34% 28%, rgb(255 255 255 / 0.28), transparent 60%),
+      radial-gradient(circle, transparent 62%, rgb(16 24 39 / 0.28));
+    pointer-events: none;
+  }
+
+  .case__ink {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    margin: -70px 0 0 -70px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--ml-navy) 55%, transparent);
+    color: var(--ml-mint);
+    font-family: var(--ml-font-code);
+    font-size: 0.62rem;
+    text-align: center;
+    padding: 0.75rem;
+    line-height: 1.35;
   }
 
   .case__detail-btn {
     position: absolute;
     right: 12px;
     bottom: 12px;
+    z-index: 4;
     min-height: 44px;
     padding: 0.55rem 0.9rem;
     border: 0;
@@ -292,6 +320,7 @@ const description = project.short;
     color: var(--ml-button-text);
     font-weight: 600;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .case__block {
@@ -384,8 +413,8 @@ const description = project.short;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .case__cover img {
-      transition: none;
+    .case__cover {
+      transform: none !important;
     }
   }
 </style>

@@ -12,10 +12,11 @@ const filters = [
 ---
 
 <section class="section projects" id="proyectos" data-projects>
+  <span class="section__bg-num" data-section-num aria-hidden="true">01</span>
   <div class="container">
-    <p class="section__eyebrow">01 · Proyectos</p>
-    <h2 class="section__title">Trabajo público</h2>
-    <p class="section__lead">
+    <p class="section__eyebrow" data-reveal>01 · Proyectos</p>
+    <h2 class="section__title" data-reveal>Trabajo público</h2>
+    <p class="section__lead" data-reveal>
       Cuatro proyectos abiertos: sitios interactivos, portafolios y una demo de guía cultural con AR.
     </p>
 
@@ -24,7 +25,7 @@ const filters = [
         filters.map((f, i) => (
           <button
             type="button"
-            class:list={['projects__filter', i === 0 && 'is-active']}
+            class:list={['projects__filter', 'pressable', i === 0 && 'is-active']}
             data-filter={f.id}
             aria-pressed={i === 0 ? 'true' : 'false'}
           >
@@ -34,11 +35,21 @@ const filters = [
       }
     </div>
 
+    <div class="projects__marquee" data-projects-marquee aria-hidden="true">
+      <div class="projects__marquee-track">
+        {
+          [...projects, ...projects].map((project) => (
+            <span>{project.title}</span>
+          ))
+        }
+      </div>
+    </div>
+
     <div class="projects__bento" data-bento>
       {
         projects.map((project) => (
           <article
-            class:list={['project-card', project.featured && 'project-card--featured']}
+            class:list={['project-card', 'pressable', project.featured && 'project-card--featured']}
             data-project-card
             data-filters={project.filters.join(' ')}
           >
@@ -73,6 +84,10 @@ const filters = [
 </section>
 
 <style>
+  .projects {
+    overflow: visible;
+  }
+
   .projects__filters {
     display: flex;
     flex-wrap: wrap;
@@ -89,16 +104,58 @@ const filters = [
     color: var(--ml-text);
     font: 500 0.92rem var(--ml-font-body);
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
     transition:
       background-color 160ms var(--ml-ease-standard),
-      border-color 160ms var(--ml-ease-standard),
-      opacity 160ms var(--ml-ease-standard);
+      border-color 160ms var(--ml-ease-standard);
   }
 
   .projects__filter.is-active {
     background: var(--ml-button-bg);
     border-color: transparent;
     color: var(--ml-button-text);
+  }
+
+  .projects__marquee {
+    overflow: hidden;
+    margin: 0 0 1.5rem;
+    border-block: 1px solid var(--ml-border);
+    padding-block: 0.7rem;
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+
+  .projects__marquee-track {
+    display: flex;
+    gap: 2.5rem;
+    width: max-content;
+    animation: projects-marquee 28s linear infinite;
+    font-family: var(--ml-font-heading);
+    font-size: clamp(1.1rem, 3vw, 1.45rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--ml-text-muted);
+    white-space: nowrap;
+  }
+
+  .projects__marquee-track span::after {
+    content: '·';
+    margin-left: 2.5rem;
+    color: var(--ml-detail);
+  }
+
+  @keyframes projects-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .projects__marquee-track {
+      animation: none;
+    }
   }
 
   .projects__bento {
@@ -113,9 +170,7 @@ const filters = [
     border-radius: calc(var(--ml-radius) + 4px);
     background: var(--ml-surface);
     overflow: hidden;
-    transition:
-      opacity 160ms var(--ml-ease-standard),
-      transform var(--ml-dur-page) var(--ml-ease-emphasized);
+    /* Sin transition de opacity/transform: GSAP las anima (P0) */
   }
 
   .project-card--featured {
@@ -123,12 +178,7 @@ const filters = [
   }
 
   .project-card.is-hidden {
-    opacity: 0;
-    pointer-events: none;
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
+    display: none;
   }
 
   .project-card__link {
@@ -145,6 +195,7 @@ const filters = [
   .project-card__media {
     background: var(--cover, var(--ml-surface-dark));
     min-height: 180px;
+    overflow: hidden;
   }
 
   .project-card__media img {
@@ -152,6 +203,7 @@ const filters = [
     height: 100%;
     object-fit: cover;
     min-height: 180px;
+    will-change: transform;
   }
 
   .project-card__body {
@@ -192,11 +244,15 @@ const filters = [
   @media (max-width: 800px) {
     .projects__bento {
       grid-template-columns: 1fr;
+      gap: 1.25rem;
     }
 
     .project-card,
     .project-card--featured {
       grid-column: span 1;
+      position: sticky;
+      top: var(--stack-top, calc(var(--ml-header-h) + 16px));
+      z-index: 1;
     }
 
     .project-card--featured .project-card__link {

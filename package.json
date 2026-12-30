@@ -9,12 +9,18 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "test:pose": "node --experimental-strip-types scripts/check-pose.mjs",
+    "test:avatar-mask": "node scripts/check-avatar-mask.mjs",
+    "test:qa-motion": "node scripts/qa-motion.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
     "astro": "^7.5.5",
     "gsap": "^3.15.1"
   },
-  "description": "Portafolio personal de Roger Calvo"
+  "description": "Portafolio personal de Roger Calvo",
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
 }

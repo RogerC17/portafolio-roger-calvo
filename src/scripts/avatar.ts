@@ -1,68 +1,232 @@
-type Pose = 'left' | 'front' | 'right';
-
-const HYSTERESIS = 0.03;
+import { poseFromX, type Pose } from './pose';
 
 export function initAvatar() {
   const root = document.querySelector<HTMLElement>('[data-avatar]');
   if (!root) return;
 
   const poses = {
-    left: root.querySelector<HTMLElement>('[data-pose="left"]'),
-    front: root.querySelector<HTMLElement>('[data-pose="front"]'),
-    right: root.querySelector<HTMLElement>('[data-pose="right"]'),
+    left: root.querySelector<HTMLImageElement>('[data-pose="left"]'),
+    front: root.querySelector<HTMLImageElement>('[data-pose="front"]'),
+    right: root.querySelector<HTMLImageElement>('[data-pose="right"]'),
   };
 
   if (!poses.left || !poses.front || !poses.right) return;
 
+  // Precarga poses laterales antes de activarlas
+  [poses.left, poses.right].forEach((img) => {
+    if (!img.complete) {
+      const pre = new Image();
+      pre.src = img.currentSrc || img.src;
+    }
+  });
+
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
 
   let current: Pose = 'front';
   let pendingX: number | null = null;
   let raf = 0;
+  let releaseTimer = 0;
+  let dragging = false;
+  let scrollPoseLock = false;
 
   const setPose = (next: Pose) => {
     if (next === current) return;
+    const img = poses[next];
+    if (img && !img.complete) {
+      img.addEventListener('load', () => setPose(next), { once: true });
+      // Forzar decode si el navegador lo permite
+      void img.decode?.().then(() => setPose(next)).catch(() => setPose(next));
+      return;
+    }
     current = next;
     (Object.keys(poses) as Pose[]).forEach((key) => {
       poses[key]?.classList.toggle('is-active', key === next);
     });
   };
 
-  const poseFromX = (xNorm: number): Pose => {
-    if (current === 'left') {
-      if (xNorm > 0.38 + HYSTERESIS) return xNorm > 0.62 + HYSTERESIS ? 'right' : 'front';
-      return 'left';
-    }
-    if (current === 'right') {
-      if (xNorm < 0.62 - HYSTERESIS) return xNorm < 0.38 - HYSTERESIS ? 'left' : 'front';
-      return 'right';
-    }
-    if (xNorm < 0.38 - HYSTERESIS) return 'left';
-    if (xNorm > 0.62 + HYSTERESIS) return 'right';
-    return 'front';
-  };
-
   setPose('front');
-
-  if (reduce || touch) return;
+  if (reduce) return;
 
   const flush = () => {
     raf = 0;
     if (pendingX === null) return;
-    setPose(poseFromX(pendingX));
+    setPose(poseFromX(pendingX, current));
     pendingX = null;
   };
 
-  window.addEventListener(
+  const markBusy = (busy: boolean) => {
+    if (busy) document.documentElement.dataset.avatarBusy = '1';
+    else delete document.documentElement.dataset.avatarBusy;
+  };
+
+  // Magnet (3D Jack) en el nodo interno: GSAP anima [data-hero-avatar] (respiración/paralaje)
+  const magnetHost = root;
+  let magnetOn = false;
+  const baseRect = () => {
+    // Rect en reposo: quitar transform temporalmente no; usamos el wrap externo estable
+    const wrap = document.querySelector<HTMLElement>('[data-hero-avatar]');
+    return (wrap ?? magnetHost).getBoundingClientRect();
+  };
+  const applyMagnet = (clientX: number, clientY: number) => {
+    const rect = baseRect();
+    const pad = 150;
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const near =
+      clientX > rect.left - pad &&
+      clientX < rect.right + pad &&
+      clientY > rect.top - pad &&
+      clientY < rect.bottom + pad;
+    if (near) {
+      magnetOn = true;
+      magnetHost.style.transition = 'transform 0.3s ease-out';
+      magnetHost.style.transform = `translate3d(${dx / 3}px, ${dy / 3}px, 0)`;
+    } else if (magnetOn) {
+      magnetOn = false;
+      magnetHost.style.transition = 'transform 0.6s ease-in-out';
+      magnetHost.style.transform = 'translate3d(0, 0, 0)';
+    }
+  };
+
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  if (finePointer.matches) {
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (dragging || scrollPoseLock) return;
+        pendingX = e.clientX / window.innerWidth;
+        if (!raf) raf = requestAnimationFrame(flush);
+        applyMagnet(e.clientX, e.clientY);
+      },
+      { passive: true },
+    );
+    document.documentElement.addEventListener('pointerleave', () => {
+      if (!dragging) setPose('front');
+      magnetHost.style.transition = 'transform 0.6s ease-in-out';
+      magnetHost.style.transform = 'translate3d(0, 0, 0)';
+      magnetOn = false;
+    });
+  }
+
+  let startX = 0;
+  let startY = 0;
+  let activePointer: number | null = null;
+
+  root.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    activePointer = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    dragging = false;
+    window.clearTimeout(releaseTimer);
+    markBusy(true);
+    root.setPointerCapture?.(e.pointerId);
+  });
+
+  root.addEventListener(
     'pointermove',
     (e) => {
-      pendingX = e.clientX / window.innerWidth;
+      if (activePointer !== e.pointerId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!dragging) {
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
+        dragging = true;
+      }
+      const rect = root.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      pendingX = Math.min(1, Math.max(0, x));
       if (!raf) raf = requestAnimationFrame(flush);
     },
     { passive: true },
   );
 
-  document.documentElement.addEventListener('pointerleave', () => setPose('front'));
-  window.addEventListener('blur', () => setPose('front'));
+  const endDrag = (e: PointerEvent) => {
+    if (activePointer !== e.pointerId) return;
+    activePointer = null;
+    if (dragging) {
+      releaseTimer = window.setTimeout(() => {
+        setPose('front');
+        markBusy(false);
+        dragging = false;
+      }, 600);
+    } else {
+      markBusy(false);
+    }
+  };
+
+  root.addEventListener('pointerup', endDrag);
+  root.addEventListener('pointercancel', endDrag);
+
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  if (hero) {
+    const onScroll = () => {
+      if (dragging || document.documentElement.dataset.avatarBusy) return;
+      const rect = hero.getBoundingClientRect();
+      const total = Math.max(1, rect.height * 0.6);
+      const progress = Math.min(1, Math.max(0, -rect.top / total));
+      scrollPoseLock = progress > 0.08;
+      if (progress < 0.2) setPose('front');
+      else if (progress < 0.55) setPose('left');
+      else setPose('right');
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  window.addEventListener('avatar:glance', () => {
+    if (dragging || document.documentElement.dataset.avatarBusy) return;
+    const side: Pose = Math.random() > 0.5 ? 'left' : 'right';
+    setPose(side);
+    window.setTimeout(() => {
+      if (!dragging) setPose('front');
+    }, 700);
+  });
+
+  window.addEventListener('hero:typed', async () => {
+    try {
+      const { default: gsap } = await import('gsap');
+      const wrap = document.querySelector<HTMLElement>('[data-hero-avatar]');
+      if (!wrap) return;
+      gsap.fromTo(
+        wrap,
+        { y: 0 },
+        { y: 6, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.inOut', overwrite: 'auto' },
+      );
+    } catch {
+      /* noop */
+    }
+  });
+
+  const tiltBtn = document.querySelector<HTMLButtonElement>('[data-tilt-toggle]');
+  if (tiltBtn && typeof DeviceOrientationEvent !== 'undefined') {
+    let tiltOn = false;
+    tiltBtn.hidden = false;
+    tiltBtn.addEventListener('click', async () => {
+      const DOE = DeviceOrientationEvent as unknown as {
+        requestPermission?: () => Promise<PermissionState>;
+      };
+      if (typeof DOE.requestPermission === 'function') {
+        const state = await DOE.requestPermission();
+        if (state !== 'granted') return;
+      }
+      tiltOn = !tiltOn;
+      tiltBtn.setAttribute('aria-pressed', String(tiltOn));
+      tiltBtn.textContent = tiltOn ? 'Dejar de seguir inclinación' : 'Seguir inclinación';
+    });
+
+    window.addEventListener(
+      'deviceorientation',
+      (e) => {
+        if (!tiltOn || dragging) return;
+        const gamma = e.gamma ?? 0;
+        if (gamma < -12) setPose('left');
+        else if (gamma > 12) setPose('right');
+        else setPose('front');
+      },
+      { passive: true },
+    );
+  }
 }

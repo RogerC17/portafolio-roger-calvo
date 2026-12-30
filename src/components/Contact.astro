@@ -5,10 +5,11 @@ const contacts = getVisibleContactLinks();
 ---
 
 <section class="section contact" id="contacto">
+  <span class="section__bg-num" data-section-num aria-hidden="true">04</span>
   <div class="container">
-    <p class="section__eyebrow">04 · Contacto</p>
-    <h2 class="section__title">Hablemos</h2>
-    <p class="section__lead">
+    <p class="section__eyebrow" data-reveal>04 · Contacto</p>
+    <h2 class="section__title" data-reveal>Hablemos</h2>
+    <p class="section__lead" data-reveal>
       ¿Tienes un proyecto, una idea o quieres colaborar? Escríbeme o sígueme en estas redes.
     </p>
 
@@ -17,7 +18,8 @@ const contacts = getVisibleContactLinks();
         contacts.map((c) => (
           <li>
             <a
-              class="contact__link"
+              class="contact__link pressable"
+              data-contact-link
               href={c.href}
               {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             >
@@ -67,9 +69,11 @@ const contacts = getVisibleContactLinks();
       transform var(--ml-dur-micro) var(--ml-ease-standard);
   }
 
-  .contact__link:hover {
-    border-color: var(--ml-accent);
-    transform: translateY(-2px);
+  @media (hover: hover) {
+    .contact__link:hover {
+      border-color: var(--ml-accent);
+      transform: translateY(-2px);
+    }
   }
 
   .contact__label {

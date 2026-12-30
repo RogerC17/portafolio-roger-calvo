@@ -9,15 +9,30 @@ import { initTerminal } from './terminal';
 import { initMotion } from './motion';
 
 function boot() {
+  document.documentElement.classList.add('js');
   initTheme();
   initHeader();
   initAvatar();
   initHeroType();
-  initHeroDots();
-  initHeroCode();
   initProjectsFilter();
   initTerminal();
-  initMotion();
+
+  const defer = (fn: () => void) => {
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(() => fn(), { timeout: 1200 });
+    } else {
+      window.setTimeout(fn, 200);
+    }
+  };
+
+  // Motion tras el primer frame: el hero ya pintó con CSS (LCP); reveals usan .js-motion.
+  requestAnimationFrame(() => {
+    void initMotion();
+  });
+  defer(() => {
+    initHeroDots();
+    initHeroCode();
+  });
 }
 
 if (document.readyState === 'loading') {

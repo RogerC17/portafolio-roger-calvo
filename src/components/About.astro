@@ -3,10 +3,12 @@ const base = import.meta.env.BASE_URL;
 ---
 
 <section class="section about" id="sobre-mi">
+  <span class="section__bg-num" data-section-num aria-hidden="true">02</span>
   <div class="container about__grid">
-    <div class="about__copy reveal" data-reveal>
-      <p class="section__eyebrow">02 · Sobre mí</p>
-      <h2 class="section__title">Construyo software con criterio</h2>
+    <div class="about__copy">
+      <p class="section__eyebrow" data-reveal>02 · Sobre mí</p>
+      <h2 class="section__title" data-reveal>Construyo software con criterio</h2>
+      <div class="about__text" data-reveal>
       <p>
         Soy Roger Calvo, desarrollador de software en Bogotá. Trabajo en backend, frontend,
         infraestructura y automatización: desde plataformas web y sitios a medida hasta flujos que
@@ -21,12 +23,14 @@ const base = import.meta.env.BASE_URL;
       <p>
         Si buscas a alguien que combine implementación sólida con cuidado visual y técnico, hablemos.
       </p>
+      </div>
     </div>
 
-    <figure class="about__photo reveal" data-reveal>
+    <figure class="about__photo" data-reveal>
       <div class="about__frame">
         <img
           class="about__img"
+          data-about-img
           src={`${base}images/about/foto-sobre-mi-720.webp`}
           srcset={`${base}images/about/foto-sobre-mi-480.webp 480w, ${base}images/about/foto-sobre-mi-720.webp 720w, ${base}images/about/foto-sobre-mi-960.webp 960w`}
           sizes="(max-width: 700px) 80vw, 360px"

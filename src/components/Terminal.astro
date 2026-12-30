@@ -3,14 +3,15 @@ import { siteConfig, getVisibleContactLinks } from '../data/site';
 import { projects } from '../data/projects';
 
 const contacts = getVisibleContactLinks();
+const chips = ['help', 'proyectos', 'stack', 'contacto', 'clear'] as const;
 ---
 
 <section class="section terminal-section" id="terminal" aria-labelledby="terminal-title">
   <div class="container">
-    <p class="section__eyebrow">Terminal</p>
-    <h2 class="section__title" id="terminal-title">Explora con comandos</h2>
-    <p class="section__lead">
-      Alternativa por teclado a la navegación visual. Escribe <code>help</code> para ver los comandos.
+    <p class="section__eyebrow" data-reveal>Terminal</p>
+    <h2 class="section__title" id="terminal-title" data-reveal>Explora con comandos</h2>
+    <p class="section__lead" data-reveal>
+      Alternativa por teclado y táctil a la navegación visual. Escribe o toca un comando.
     </p>
 
     <div
@@ -21,9 +22,20 @@ const contacts = getVisibleContactLinks();
       data-stack={JSON.stringify(siteConfig.specialties)}
       data-contacts={JSON.stringify(contacts)}
     >
-      <div class="term__scan" aria-hidden="true"></div>
+      <div class="term__scanlines" aria-hidden="true"></div>
+      <div class="term__flicker" data-term-flicker aria-hidden="true"></div>
+      <div class="term__scan" data-term-scan aria-hidden="true"></div>
       <div class="term__output" data-term-output tabindex="0" aria-live="polite">
-        <p>Roger Calvo · terminal. Escribe <strong>help</strong> y pulsa Enter.</p>
+        <p>Roger Calvo · terminal. Escribe <strong>help</strong> o toca un chip.</p>
+      </div>
+      <div class="term__chips" role="group" aria-label="Comandos rápidos">
+        {
+          chips.map((c) => (
+            <button type="button" class="term__chip pressable" data-term-chip={c}>
+              {c}
+            </button>
+          ))
+        }
       </div>
       <form class="term__form" data-term-form>
         <label class="sr-only" for="term-input">Comando</label>
@@ -34,7 +46,9 @@ const contacts = getVisibleContactLinks();
           data-term-input
           type="text"
           autocomplete="off"
+          autocapitalize="off"
           spellcheck="false"
+          enterkeyhint="send"
           placeholder="help | proyectos | stack | contacto"
         />
       </form>
@@ -67,22 +81,64 @@ const contacts = getVisibleContactLinks();
     box-shadow: inset 0 0 0 1px color-mix(in srgb, #8ff0ce 12%, transparent);
   }
 
-  .term__scan {
+  .term__scanlines {
     pointer-events: none;
     position: absolute;
     inset: 0;
+    z-index: 1;
     background: repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent 2px,
-      color-mix(in srgb, #8ff0ce 4%, transparent) 3px
+      0deg,
+      rgb(0 0 0 / 0.18) 0 2px,
+      transparent 2px 4px
     );
-    opacity: 0.35;
-    mix-blend-mode: soft-light;
+    mix-blend-mode: multiply;
+    opacity: 0.55;
+    animation: term-scan-roll 7s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .term.is-inview .term__scanlines {
+    animation-play-state: running;
+  }
+
+  .term__flicker {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(ellipse at 50% 45%, rgb(143 240 206 / 0.1), transparent 60%);
+    opacity: 0.85;
+  }
+
+  .term__scan {
+    pointer-events: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -20%;
+    height: 18%;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, #8ff0ce 6%, transparent),
+      transparent
+    );
+    opacity: 0.9;
+    z-index: 2;
+  }
+
+  @keyframes term-scan-roll {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 0 160px;
+    }
   }
 
   .term__output {
     position: relative;
+    z-index: 3;
     min-height: 180px;
     max-height: 280px;
     overflow: auto;
@@ -96,12 +152,31 @@ const contacts = getVisibleContactLinks();
     margin: 0 0 0.55rem;
   }
 
-  .term__output a {
-    color: #8e89ff;
+  .term__chips {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding: 0 1rem 0.75rem;
+  }
+
+  .term__chip {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid #2a3448;
+    border-radius: 999px;
+    background: #1a2436;
+    color: #8ff0ce;
+    font: 500 0.85rem var(--ml-font-code);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .term__form {
     position: relative;
+    z-index: 3;
     display: flex;
     align-items: center;
     gap: 0.55rem;
@@ -121,7 +196,7 @@ const contacts = getVisibleContactLinks();
     border: 0;
     background: transparent;
     color: #f3f6fb;
-    font: 400 0.95rem var(--ml-font-code);
+    font: 400 16px var(--ml-font-code);
     outline: none;
   }
 
@@ -131,14 +206,39 @@ const contacts = getVisibleContactLinks();
     font-size: 0.95rem;
   }
 
+  .term__fallback a {
+    color: var(--ml-link);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .term__output a {
+    color: #8e89ff;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  :global([data-theme='light']) .term__output a {
+    color: #a5a0ff;
+  }
+
   code {
     font-family: var(--ml-font-code);
     font-size: 0.9em;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .term__scan {
+    .term__scan,
+    .term__scanlines,
+    .term__flicker {
       display: none;
+      animation: none;
+    }
+  }
+
+  @media (hover: hover) {
+    .term__fallback a:hover {
+      color: var(--ml-accent);
     }
   }
 </style>

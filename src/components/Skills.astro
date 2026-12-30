@@ -3,17 +3,18 @@ import { skillGroups } from '../data/projects';
 ---
 
 <section class="section skills" id="habilidades">
+  <span class="section__bg-num" data-section-num aria-hidden="true">03</span>
   <div class="container">
-    <p class="section__eyebrow">03 · Habilidades</p>
-    <h2 class="section__title">Cómo trabajo</h2>
-    <p class="section__lead">
+    <p class="section__eyebrow" data-reveal>03 · Habilidades</p>
+    <h2 class="section__title" data-reveal>Cómo trabajo</h2>
+    <p class="section__lead" data-reveal>
       Cuatro frentes que combino según el proyecto: backend, frontend, infraestructura y automatización.
     </p>
 
     <div class="skills__grid">
       {
         skillGroups.map((group) => (
-          <article class="skill-card reveal" data-reveal>
+          <article class="skill-card" data-reveal>
             <h3>{group.title}</h3>
             <ul>
               {group.items.map((item) => (
@@ -82,7 +83,41 @@ import { skillGroups } from '../data/projects';
 
   @media (max-width: 560px) {
     .skills__grid {
-      grid-template-columns: 1fr;
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 0.85rem;
+      padding-bottom: 0.5rem;
+      margin-inline: -1.25rem;
+      padding-inline: 1.25rem;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .skill-card {
+      flex: 0 0 85%;
+      scroll-snap-align: center;
+      transition: scale 400ms var(--ml-ease-entrance);
+      scale: 0.94;
+    }
+
+    .skill-card.is-active {
+      scale: 1;
     }
   }
 </style>
+
+<script>
+  const grid = document.querySelector('.skills__grid');
+  if (grid && window.matchMedia('(max-width: 560px)').matches) {
+    const cards = [...grid.querySelectorAll<HTMLElement>('.skill-card')];
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          e.target.classList.toggle('is-active', e.isIntersecting && e.intersectionRatio > 0.6);
+        });
+      },
+      { root: grid, threshold: [0.6] },
+    );
+    cards.forEach((c) => io.observe(c));
+  }
+</script>

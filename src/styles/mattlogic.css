@@ -9,11 +9,11 @@
   --ml-purple-functional: #5146c8;
   --ml-white: #ffffff;
   --ml-border-color: #d9dfe9;
-  --ml-muted-light: #4b5568;
+  --ml-muted-light: #3f4b5c;
   --ml-surface-dark: #1a2436;
   --ml-border-dark: #2a3448;
   --ml-purple-light: #8e89ff;
-  --ml-muted-dark: #a7b0c0;
+  --ml-muted-dark: #b6bfce;
 
   --ml-bg: var(--ml-ice);
   --ml-surface: var(--ml-white);
@@ -38,14 +38,17 @@
   --ml-header-h: 72px;
 
   --ml-dur-micro: 160ms;
-  --ml-dur-entrance: 560ms;
+  --ml-dur-entrance: 900ms;
   --ml-dur-page: 720ms;
   --ml-dur-pose: 300ms;
+  --ml-dur-menu: 420ms;
   --ml-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ml-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --ml-ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
+  --ml-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ml-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --ml-ease-emphasized: cubic-bezier(0.65, 0, 0.35, 1);
-  --ml-stagger: 75ms;
+  --ml-stagger: 60ms;
 }
 
 [data-theme='dark'] {
@@ -71,7 +74,7 @@
     --ml-bg: #101827;
     --ml-surface: #1a2436;
     --ml-text: #f3f6fb;
-    --ml-text-muted: #a7b0c0;
+    --ml-text-muted: #b6bfce;
     --ml-border: #2a3448;
     --ml-accent: #8e89ff;
     --ml-link: #8e89ff;

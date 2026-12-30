@@ -3,18 +3,21 @@ const base = import.meta.env.BASE_URL;
 const poses = [
   {
     key: 'left',
+    src400: `${base}images/avatar/avatar-izquierda-400.webp`,
     src640: `${base}images/avatar/avatar-izquierda-640.webp`,
     src1024: `${base}images/avatar/avatar-izquierda-1024.webp`,
     alt: '',
   },
   {
     key: 'front',
+    src400: `${base}images/avatar/avatar-frente-400.webp`,
     src640: `${base}images/avatar/avatar-frente-640.webp`,
     src1024: `${base}images/avatar/avatar-frente-1024.webp`,
     alt: 'Ilustración de Roger Calvo',
   },
   {
     key: 'right',
+    src400: `${base}images/avatar/avatar-derecha-400.webp`,
     src640: `${base}images/avatar/avatar-derecha-640.webp`,
     src1024: `${base}images/avatar/avatar-derecha-1024.webp`,
     alt: '',
@@ -29,14 +32,17 @@ const poses = [
         <img
           class:list={['avatar__pose', pose.key === 'front' && 'is-active']}
           data-pose={pose.key}
-          src={pose.src640}
-          srcset={`${pose.src640} 640w, ${pose.src1024} 1024w`}
+          src={pose.key === 'front' ? pose.src400 : pose.src640}
+          srcset={`${pose.src400} 400w, ${pose.src640} 640w, ${pose.src1024} 1024w`}
           sizes="(max-width: 700px) 70vw, 420px"
           width="640"
           height="640"
           alt={pose.alt}
           decoding="async"
-          {...(pose.key === 'front' ? { fetchpriority: 'high' as const } : { loading: 'eager' as const })}
+          loading="eager"
+          {...(pose.key === 'front'
+            ? { fetchpriority: 'high' as const }
+            : { fetchpriority: 'low' as const })}
         />
       ))
     }
@@ -48,8 +54,11 @@ const poses = [
     position: relative;
     width: min(100%, 420px);
     margin-inline: auto;
-    pointer-events: none;
+    pointer-events: auto;
+    touch-action: pan-y;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: grab;
   }
 
   .avatar__stage {
@@ -69,7 +78,6 @@ const poses = [
     transition:
       opacity var(--ml-dur-pose) var(--ml-ease-standard),
       transform var(--ml-dur-pose) var(--ml-ease-standard);
-    will-change: opacity, transform;
   }
 
   .avatar__pose.is-active {
