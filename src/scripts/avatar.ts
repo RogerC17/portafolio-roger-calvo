@@ -55,9 +55,17 @@ export function initAvatar() {
     pendingX = null;
   };
 
-  const markBusy = (busy: boolean) => {
-    if (busy) document.documentElement.dataset.avatarBusy = '1';
+  // Arrastre e inclinación bloquean por separado la pose por scroll y la mirada
+  let dragBusy = false;
+  let tiltOn = false;
+  let tiltPose: Pose = 'front';
+  const syncBusy = () => {
+    if (dragBusy || tiltOn) document.documentElement.dataset.avatarBusy = '1';
     else delete document.documentElement.dataset.avatarBusy;
+  };
+  const markBusy = (busy: boolean) => {
+    dragBusy = busy;
+    syncBusy();
   };
 
   // Magnet (3D Jack) en el nodo interno: GSAP anima [data-hero-avatar] (respiración/paralaje)
@@ -149,7 +157,7 @@ export function initAvatar() {
     activePointer = null;
     if (dragging) {
       releaseTimer = window.setTimeout(() => {
-        setPose('front');
+        setPose(tiltOn ? tiltPose : 'front');
         markBusy(false);
         dragging = false;
       }, 600);
@@ -182,7 +190,7 @@ export function initAvatar() {
     const side: Pose = Math.random() > 0.5 ? 'left' : 'right';
     setPose(side);
     window.setTimeout(() => {
-      if (!dragging) setPose('front');
+      if (!dragging && !document.documentElement.dataset.avatarBusy) setPose('front');
     }, 700);
   });
 
@@ -202,12 +210,8 @@ export function initAvatar() {
   });
 
   const tiltBtn = document.querySelector<HTMLButtonElement>('[data-tilt-toggle]');
-  if (tiltBtn && typeof DeviceOrientationEvent === 'undefined') {
-    tiltBtn.hidden = true;
-  }
   if (tiltBtn && typeof DeviceOrientationEvent !== 'undefined') {
     type TiltUi = 'off' | 'active' | 'unavailable';
-    let tiltOn = false;
     let gotOrientation = false;
     let tiltWatchdog = 0;
     const isIOS =
@@ -215,7 +219,7 @@ export function initAvatar() {
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
     const setTiltUi = (state: TiltUi) => {
-      tiltBtn.hidden = false; // visible en táctil (CSS lo oculta en pointer fine)
+      tiltBtn.dataset.ready = '1'; // CSS solo lo muestra en táctil
       tiltBtn.disabled = state === 'unavailable';
       tiltBtn.dataset.tiltState = state;
       tiltBtn.setAttribute('aria-pressed', state === 'active' ? 'true' : 'false');
@@ -226,8 +230,9 @@ export function initAvatar() {
 
     const stopTilt = () => {
       tiltOn = false;
+      tiltPose = 'front';
       window.clearTimeout(tiltWatchdog);
-      markBusy(false);
+      syncBusy();
       getParallaxApi()?.setEnabled(false);
       setPose('front');
     };
@@ -239,12 +244,11 @@ export function initAvatar() {
         // Algunos navegadores disparan el evento sin datos útiles
         if (e.gamma == null && e.beta == null && e.alpha == null) return;
         gotOrientation = true;
-        if (!tiltOn || dragging) return;
+        if (!tiltOn) return;
         const gamma = e.gamma ?? 0;
         const beta = e.beta ?? 45;
-        if (gamma < -10) setPose('left');
-        else if (gamma > 10) setPose('right');
-        else setPose('front');
+        tiltPose = gamma < -10 ? 'left' : gamma > 10 ? 'right' : 'front';
+        if (!dragging) setPose(tiltPose);
         getParallaxApi()?.setOrientation(gamma, beta);
       },
       { passive: true },
@@ -280,18 +284,18 @@ export function initAvatar() {
 
       tiltOn = true;
       gotOrientation = false;
-      markBusy(true);
+      syncBusy();
       getParallaxApi()?.setEnabled(true);
       setTiltUi('active');
 
-      // Brave u otros pueden bloquear sensores: si no llega nada ~1.2 s → fallback
+      // Brave u otros pueden bloquear sensores: si no llega nada ~1 s → fallback
       window.clearTimeout(tiltWatchdog);
       tiltWatchdog = window.setTimeout(() => {
         if (tiltOn && !gotOrientation) {
           stopTilt();
           setTiltUi('unavailable');
         }
-      }, 1200);
+      }, 1000);
     });
   }
 }

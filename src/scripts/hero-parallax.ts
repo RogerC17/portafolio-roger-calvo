@@ -1,12 +1,9 @@
 /**
- * Parallax 3D del hero: capas con profundidad según inclinación / cursor / scroll.
- * Solo transform (+ opacity estática). Suavizado por lerp en rAF.
+ * Parallax 3D del hero: capas con profundidad según inclinación / cursor / arrastre / scroll.
+ * Solo escribe transform. Suavizado por lerp en rAF.
  */
 
-type Vec = { x: number; y: number };
-
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export type ParallaxApi = {
   setOrientation: (gamma: number, beta: number) => void;
@@ -21,148 +18,185 @@ export function getParallaxApi() {
 }
 
 export function initHeroParallax(): ParallaxApi | null {
+  api = null;
   const root = document.querySelector<HTMLElement>('[data-hero]');
   const stage = document.querySelector<HTMLElement>('[data-parallax-stage]');
   if (!root || !stage) return null;
 
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) {
-    api = {
-      setOrientation: () => undefined,
-      setEnabled: () => undefined,
-      isEnabled: () => false,
-    };
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    api = { setOrientation: () => undefined, setEnabled: () => undefined, isEnabled: () => false };
     return api;
   }
 
-  const layers = [...stage.querySelectorAll<HTMLElement>('[data-depth]')];
+  const layers = [...stage.querySelectorAll<HTMLElement>('[data-depth]')].map((el) => ({
+    el,
+    depth: Number(el.dataset.depth) || 0,
+    key: el.hasAttribute('data-parallax-key'),
+  }));
   const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  let target: Vec = { x: 0, y: 0 };
-  let current: Vec = { x: 0, y: 0 };
-  let tiltEnabled = false;
-  let raf = 0;
-  let scrollDrive = 0;
-
-  const applyLayer = (el: HTMLElement, nx: number, ny: number) => {
-    const depth = Number(el.dataset.depth || 1);
-    // Recorrido amplio: el efecto debe leerse a simple vista (gama media / 60 fps)
-    const max = 78 * depth;
-    const tx = clamp(nx * max, -max, max);
-    const ty = clamp(ny * max * 0.78, -max * 0.78, max * 0.78);
-    const rx = clamp(-ny * 7.5 * depth, -14, 14);
-    const ry = clamp(nx * 9 * depth, -16, 16);
-    const z = (depth - 1) * 48;
-    el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+  let range = 0;
+  const measure = () => {
+    range = clamp(window.innerWidth * 0.06, 34, 80);
   };
+  measure();
+  window.addEventListener('resize', measure, { passive: true });
 
-  const tick = () => {
-    current.x = lerp(current.x, target.x, 0.14);
-    current.y = lerp(current.y, target.y, 0.14);
-    for (const el of layers) applyLayer(el, current.x, current.y);
-    if (Math.abs(current.x - target.x) > 0.001 || Math.abs(current.y - target.y) > 0.001) {
-      raf = requestAnimationFrame(tick);
-    } else {
-      raf = 0;
+  // Entradas independientes que se combinan en cada frame
+  const input = { x: 0, y: 0 };
+  let scrollY = 0;
+  const current = { x: 0, y: 0 };
+  let tiltEnabled = false;
+  let betaBase: number | null = null;
+  let raf = 0;
+  let last = 0;
+  let visible = true;
+
+  const apply = () => {
+    for (const { el, depth, key } of layers) {
+      const tx = current.x * range * depth;
+      const ty = current.y * range * 0.7 * depth;
+      const tz = key ? depth * 40 : 0;
+      const rot = key ? 1 : 0.3;
+      const rx = -current.y * 10 * depth * rot;
+      const ry = current.x * 12 * depth * rot;
+      el.style.transform = `perspective(900px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
     }
   };
 
-  const requestTick = () => {
-    if (!raf) raf = requestAnimationFrame(tick);
+  const setWillChange = (on: boolean) => {
+    for (const l of layers) if (l.key) l.el.style.willChange = on ? 'transform' : '';
   };
 
-  const setTarget = (x: number, y: number) => {
-    target.x = clamp(x, -1, 1);
-    target.y = clamp(y, -1, 1);
+  const tick = (now: number) => {
+    const dt = last ? Math.min(64, now - last) : 16.7;
+    last = now;
+    const k = 1 - Math.pow(1 - 0.12, dt / 16.7);
+    const gx = clamp(input.x, -1, 1);
+    const gy = clamp(input.y + scrollY, -1, 1);
+    current.x += (gx - current.x) * k;
+    current.y += (gy - current.y) * k;
+    const settled = Math.abs(gx - current.x) < 0.002 && Math.abs(gy - current.y) < 0.002;
+    if (settled) {
+      current.x = gx;
+      current.y = gy;
+    }
+    apply();
+    if (settled || !visible) {
+      raf = 0;
+      last = 0;
+      setWillChange(false);
+      return;
+    }
+    raf = requestAnimationFrame(tick);
+  };
+
+  const requestTick = () => {
+    if (raf || !visible) return;
+    setWillChange(true);
+    raf = requestAnimationFrame(tick);
+  };
+
+  const setInput = (x: number, y: number) => {
+    input.x = clamp(x, -1, 1);
+    input.y = clamp(y, -1, 1);
     requestTick();
   };
+
+  new IntersectionObserver(([entry]) => {
+    visible = !!entry?.isIntersecting;
+    if (visible) {
+      onScroll();
+      requestTick();
+    }
+  }).observe(root);
 
   api = {
     setOrientation(gamma: number, beta: number) {
       if (!tiltEnabled) return;
-      // Portrait: gamma = izq/der, beta ≈ 45 en reposo — ganancia alta para lectura clara
-      const nx = clamp(gamma / 22, -1, 1);
-      const ny = clamp((beta - 45) / 28, -1, 1);
-      setTarget(nx, ny);
+      // La postura inicial del teléfono es el centro vertical
+      if (betaBase === null) betaBase = beta;
+      setInput(gamma / 22, (beta - betaBase) / 22);
     },
     setEnabled(on: boolean) {
       tiltEnabled = on;
-      if (!on && !fine) {
-        setTarget(0, scrollDrive);
-      }
+      betaBase = null;
+      setInput(0, 0);
     },
     isEnabled: () => tiltEnabled,
   };
 
   // Escritorio: cursor
+  let dragging = false;
   if (fine) {
     root.addEventListener(
       'pointermove',
       (e) => {
-        if (tiltEnabled) return;
+        if (tiltEnabled || dragging) return;
         const rect = root.getBoundingClientRect();
-        const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-        const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-        setTarget(nx, ny);
+        const h = Math.min(rect.height, window.innerHeight);
+        setInput(
+          ((e.clientX - rect.left) / rect.width - 0.5) * 2,
+          ((e.clientY - rect.top) / h - 0.5) * 2,
+        );
       },
       { passive: true },
     );
     root.addEventListener(
       'pointerleave',
       () => {
-        if (!tiltEnabled) setTarget(0, 0);
+        if (!tiltEnabled && !dragging) setInput(0, 0);
       },
       { passive: true },
     );
   }
 
-  // Fallback scroll (móvil sin tilt / siempre refuerzo leve)
-  const onScroll = () => {
-    if (tiltEnabled) return;
-    const rect = root.getBoundingClientRect();
-    const progress = clamp(-rect.top / Math.max(1, rect.height * 0.55), 0, 1);
-    scrollDrive = progress * 0.55;
-    if (!fine) setTarget(scrollDrive * 0.35, scrollDrive);
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  // Fallback arrastre sobre el stage (móvil)
-  let dragX = 0;
-  let dragY = 0;
-  let dragging = false;
-  stage.addEventListener(
+  // Fallback: arrastre. Sin capturar el puntero, para no quitárselo al avatar.
+  let pointerId: number | null = null;
+  let startX = 0;
+  let startY = 0;
+  root.addEventListener(
     'pointerdown',
     (e) => {
-      if (fine || tiltEnabled) return;
-      if (e.pointerType === 'mouse') return;
+      if (tiltEnabled || pointerId !== null) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if ((e.target as Element | null)?.closest?.('a, button')) return;
+      pointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
       dragging = true;
-      dragX = e.clientX;
-      dragY = e.clientY;
-      stage.setPointerCapture?.(e.pointerId);
     },
     { passive: true },
   );
-  stage.addEventListener(
+  window.addEventListener(
     'pointermove',
     (e) => {
-      if (!dragging || tiltEnabled) return;
-      const dx = (e.clientX - dragX) / window.innerWidth;
-      const dy = (e.clientY - dragY) / window.innerHeight;
-      setTarget(clamp(dx * 2.4, -1, 1), clamp(dy * 2.4, -1, 1));
+      if (!dragging || e.pointerId !== pointerId || tiltEnabled) return;
+      const span = Math.min(window.innerWidth, 600) * 0.35;
+      setInput((e.clientX - startX) / span, (e.clientY - startY) / span);
     },
     { passive: true },
   );
-  const endDrag = () => {
-    if (!dragging) return;
+  const endDrag = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return;
+    pointerId = null;
     dragging = false;
-    if (!tiltEnabled) setTarget(0, scrollDrive);
+    if (!tiltEnabled) setInput(0, 0);
   };
-  stage.addEventListener('pointerup', endDrag);
-  stage.addEventListener('pointercancel', endDrag);
+  window.addEventListener('pointerup', endDrag, { passive: true });
+  window.addEventListener('pointercancel', endDrag, { passive: true });
 
-  // Estado inicial
-  for (const el of layers) applyLayer(el, 0, 0);
+  // Fallback: scroll
+  const onScroll = () => {
+    if (!visible) return;
+    const rect = root.getBoundingClientRect();
+    const progress = clamp(-rect.top / Math.max(1, rect.height * 0.6), 0, 1);
+    scrollY = progress * (fine ? 0.4 : 0.8);
+    requestTick();
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
 
+  apply();
+  onScroll();
   return api;
 }

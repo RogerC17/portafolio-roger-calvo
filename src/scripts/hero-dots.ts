@@ -13,7 +13,10 @@ export function initHeroDots() {
   const canvas = document.querySelector<HTMLCanvasElement>('[data-hero-dots]');
   if (!canvas) return;
 
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // En táctil los puntos quedan fijos y los mueve el parallax de su capa
+  const reduce =
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    window.matchMedia('(pointer: coarse)').matches;
   const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return;
 
@@ -26,9 +29,9 @@ export function initHeroDots() {
   const pointer = { x: -9999, y: -9999, active: false };
 
   const resize = () => {
-    const rect = canvas.parentElement?.getBoundingClientRect();
-    w = Math.max(1, Math.floor(rect?.width ?? window.innerWidth));
-    h = Math.max(1, Math.floor(rect?.height ?? window.innerHeight));
+    const host = canvas.parentElement;
+    w = Math.max(1, host?.clientWidth || window.innerWidth);
+    h = Math.max(1, host?.clientHeight || window.innerHeight);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);

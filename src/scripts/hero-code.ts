@@ -57,16 +57,17 @@ export function initHeroCode() {
         [data-hero-code] {
           grid-template-columns: repeat(2, minmax(0, 1fr));
           opacity: 0.055;
-          /* Hueco detrás del bloque de texto (mitad inferior) */
-          mask-image:
-            radial-gradient(ellipse 95% 55% at 50% 78%, transparent 0 42%, #000 78%),
-            linear-gradient(180deg, #000 38%, transparent 92%);
-          mask-composite: intersect;
-          -webkit-mask-image:
-            radial-gradient(ellipse 95% 55% at 50% 78%, transparent 0 42%, #000 78%),
-            linear-gradient(180deg, #000 38%, transparent 92%);
-          -webkit-mask-composite: source-in;
+          /* Se apaga antes del bloque de texto */
+          mask-image: linear-gradient(180deg, #000 30%, transparent 55%);
+          mask-composite: add;
+          -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 55%);
+          -webkit-mask-composite: source-over;
         }
+        [data-hero-code] .code-col:nth-child(n + 3) { display: none; }
+      }
+      /* En táctil el movimiento lo da el parallax de la capa */
+      @media (pointer: coarse) {
+        [data-hero-code] .code-col__track { animation: none; will-change: auto; }
       }
     `;
     document.head.appendChild(style);

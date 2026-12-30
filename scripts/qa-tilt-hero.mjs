@@ -3,13 +3,14 @@
  * Graba videos cortos de sensor (Android) y cursor (desktop).
  */
 import { chromium, devices } from 'playwright';
-import { mkdirSync, writeFileSync, readdirSync, renameSync, statSync } from 'node:fs';
+import { mkdirSync, writeFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:4321/portafolio-roger-calvo/';
 const OUT = process.env.OUT_DIR || '/opt/cursor/artifacts/qa-tilt';
+const RAW = join(OUT, 'pw-raw');
 mkdirSync(OUT, { recursive: true });
-mkdirSync(join(OUT, 'pw-raw'), { recursive: true });
+rmSync(RAW, { recursive: true, force: true });
 
 const report = { ok: true, checks: [] };
 
@@ -25,220 +26,273 @@ async function shot(page, name) {
   console.log('shot:', path);
 }
 
-function claimVideo(name) {
-  const rawDir = join(OUT, 'pw-raw');
-  const files = readdirSync(rawDir)
-    .filter((f) => f.endsWith('.webm'))
-    .map((f) => ({ f, m: statSync(join(rawDir, f)).mtimeMs }))
-    .sort((a, b) => b.m - a.m);
-  if (!files[0]) return null;
+async function saveVideo(page, name) {
+  const video = page.video();
   const dest = join(OUT, `${name}.webm`);
-  renameSync(join(rawDir, files[0].f), dest);
-  console.log('video:', dest);
-  return dest;
+  if (video) await video.saveAs(dest);
+  const size = video ? statSync(dest).size : 0;
+  check(`video · ${name}`, size > 0, dest);
+}
+
+async function open(page) {
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+  await page.waitForTimeout(1600);
 }
 
 async function emitOrientation(page, gamma, beta = 45) {
   await page.evaluate(
     ({ gamma, beta }) => {
-      window.dispatchEvent(
-        new DeviceOrientationEvent('deviceorientation', {
-          alpha: 0,
-          beta,
-          gamma,
-          absolute: false,
-        }),
-      );
+      window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta, gamma }));
     },
     { gamma, beta },
   );
-  await page.waitForTimeout(100);
 }
 
-async function activePose(page) {
-  return page.evaluate(
-    () => document.querySelector('[data-pose].is-active')?.getAttribute('data-pose') ?? null,
-  );
+async function sweep(page, from, to, ms = 900) {
+  const steps = Math.round(ms / 30);
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const e = t * t * (3 - 2 * t);
+    await emitOrientation(page, from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e);
+    await page.waitForTimeout(30);
+  }
 }
 
-async function tiltState(page) {
-  return page.evaluate(() => {
+const activePose = (page) =>
+  page.evaluate(() => document.querySelector('[data-pose].is-active')?.getAttribute('data-pose') ?? null);
+
+const tiltState = (page) =>
+  page.evaluate(() => {
     const btn = document.querySelector('[data-tilt-toggle]');
     if (!btn) return null;
+    const s = getComputedStyle(btn);
     return {
-      hidden: btn.hidden,
+      visible: s.display !== 'none' && s.visibility !== 'hidden',
       disabled: btn.disabled,
       text: btn.textContent?.trim() ?? '',
       pressed: btn.getAttribute('aria-pressed'),
       state: btn.getAttribute('data-tilt-state'),
     };
   });
-}
 
-async function layerSample(page) {
-  return page.evaluate(() => {
-    const layers = [...document.querySelectorAll('[data-depth]')].map((el) => ({
-      depth: el.getAttribute('data-depth'),
-      transform: getComputedStyle(el).transform,
-    }));
-    return layers;
-  });
-}
+const layers = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[data-depth]')].map((el) => {
+      const m = new DOMMatrix(getComputedStyle(el).transform);
+      return { depth: Number(el.dataset.depth), x: Math.round(m.m41 * 10) / 10, y: Math.round(m.m42 * 10) / 10 };
+    }),
+  );
+
+const spread = (ls) => {
+  const xs = ls.map((l) => l.x);
+  return Math.max(...xs) - Math.min(...xs);
+};
 
 async function clickTilt(page) {
-  await page.locator('[data-tilt-toggle]').click({ force: true });
+  const btn = page.locator('[data-tilt-toggle]');
+  await btn.waitFor({ state: 'visible', timeout: 5000 });
+  await btn.click({ timeout: 5000 });
 }
 
-async function runAndroidVideo() {
-  const browser = await chromium.launch();
-  const pixel = devices['Pixel 7'] || {
-    userAgent:
-      'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
-    viewport: { width: 412, height: 915 },
-    deviceScaleFactor: 2.625,
-    isMobile: true,
-    hasTouch: true,
-  };
-  const context = await browser.newContext({
-    ...pixel,
-    colorScheme: 'light',
-    recordVideo: { dir: join(OUT, 'pw-raw'), size: { width: 412, height: 915 } },
+const busy = (page) => page.evaluate(() => document.documentElement.dataset.avatarBusy ?? null);
+
+async function touchDrag(page, dx, { release = true } = {}) {
+  const box = await page.locator('[data-avatar]').boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height * 0.4;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 8; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 8, y }] });
+    await page.waitForTimeout(30);
+  }
+  await page.waitForTimeout(400);
+  const during = await layers(page);
+  if (release) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  return during;
+}
+
+async function layoutChecks(page, label) {
+  const info = await page.evaluate(() => {
+    const giant = document.querySelector('.hero__title--giant');
+    const span = giant?.querySelector('span');
+    const avatar = document.querySelector('[data-avatar]');
+    const stage = document.querySelector('.avatar__stage');
+    const glyphs = [...document.querySelectorAll('.hero__glyph')].map((g) => Math.round(g.offsetTop));
+    const a = avatar?.getBoundingClientRect();
+    const g = giant?.getBoundingClientRect();
+    const face = a && { l: a.left + a.width * 0.3, r: a.left + a.width * 0.7, t: a.top + a.height * 0.3, b: a.top + a.height * 0.7 };
+    const onFace = face
+      ? [...document.querySelectorAll('.hero__chip')].filter((c) => {
+          const r = c.getBoundingClientRect();
+          return r.left < face.r && r.right > face.l && r.top < face.b && r.bottom > face.t;
+        }).length
+      : -1;
+    const code = document.querySelector('[data-hero-code]');
+    return {
+      giant: g && { w: g.width, h: g.height, top: g.top, bottom: g.bottom, stacked: !!span && getComputedStyle(span).display === 'block' },
+      avatar: a && { top: a.top, bottom: a.bottom, cx: a.left + a.width / 2 },
+      giantCx: g && g.left + g.width / 2,
+      mask: stage ? getComputedStyle(stage).maskImage : '',
+      glyphRows: new Set(glyphs).size,
+      onFace,
+      codeOpacity: code ? Number(getComputedStyle(code).opacity) : 1,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
   });
+  const { giant, avatar } = info;
+  check(`${label} · nombre detrás del avatar`, !!giant && !!avatar && giant.stacked && giant.bottom > avatar.top && Math.abs(info.giantCx - avatar.cx) < 40, JSON.stringify(giant));
+  check(`${label} · fade avatar`, /linear-gradient/i.test(info.mask), info.mask);
+  check(`${label} · glifos repartidos`, info.glyphRows > 6, String(info.glyphRows));
+  check(`${label} · chips fuera de la cara`, info.onFace === 0, String(info.onFace));
+  check(`${label} · sin desborde horizontal`, info.overflow <= 0, String(info.overflow));
+  return info;
+}
+
+async function runAndroid(browser) {
+  const pixel = devices['Pixel 7'];
+  const context = await browser.newContext({ ...pixel, colorScheme: 'light', recordVideo: { dir: RAW, size: pixel.viewport } });
   const page = await context.newPage();
-  await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
-  await page.waitForTimeout(800);
+  await open(page);
   await shot(page, 'android-hero');
+  const info = await layoutChecks(page, 'android');
+  check('android · nombre legible sobre la cabeza', !!info.giant && info.avatar.top - info.giant.top > info.giant.h * 0.5, JSON.stringify({ g: info.giant?.top, a: info.avatar?.top }));
+  check('android · código tenue', info.codeOpacity < 0.08, String(info.codeOpacity));
 
   await clickTilt(page);
-  // Mantener vivo el watchdog con un primer evento
   await emitOrientation(page, 0, 45);
-  await page.waitForTimeout(80);
   let st = await tiltState(page);
   check('android · tilt activo', st?.state === 'active', JSON.stringify(st));
 
-  const before = await layerSample(page);
-  await emitOrientation(page, -28, 40);
-  await page.waitForTimeout(220);
-  const mid = await layerSample(page);
-  let pose = await activePose(page);
-  check('android · pose left', pose === 'left', pose ?? '');
-
-  const moved = mid.some((l, i) => l.transform !== before[i]?.transform && l.transform !== 'none');
-  check('android · capas se mueven', moved, JSON.stringify({ before: before[0], mid: mid[0] }));
-
-  await emitOrientation(page, 28, 50);
-  await page.waitForTimeout(220);
-  pose = await activePose(page);
-  check('android · pose right', pose === 'right', pose ?? '');
-  await emitOrientation(page, -20, 35);
-  await page.waitForTimeout(200);
-  await emitOrientation(page, 20, 55);
-  await page.waitForTimeout(200);
-  await emitOrientation(page, 0, 45);
-  await page.waitForTimeout(200);
+  await sweep(page, [0, 45], [-26, 38]);
+  await page.waitForTimeout(400);
+  const left = await layers(page);
+  check('android · pose left', (await activePose(page)) === 'left');
+  check('android · parallax visible', spread(left) > 50, JSON.stringify(left));
   await shot(page, 'android-parallax');
-
-  // Watchdog sin eventos
-  await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(600);
-  await clickTilt(page);
-  await page.waitForTimeout(1400);
-  st = await tiltState(page);
-  check('android · sin sensor → unavailable', st?.state === 'unavailable', JSON.stringify(st));
-
+  await sweep(page, [-26, 38], [26, 55], 1200);
+  await page.waitForTimeout(400);
+  check('android · pose right', (await activePose(page)) === 'right');
+  await sweep(page, [26, 55], [0, 25], 800);
+  await sweep(page, [0, 25], [0, 45], 800);
+  await page.waitForTimeout(400);
   await context.close();
-  await browser.close();
-  claimVideo('android-parallax-tilt');
+  await saveVideo(page, 'android-parallax-tilt');
+
+  const ctx2 = await browser.newContext({ ...pixel, colorScheme: 'light' });
+  const p2 = await ctx2.newPage();
+  await open(p2);
+  await clickTilt(p2);
+  await emitOrientation(p2, -20, 45);
+  await touchDrag(p2, 80);
+  await p2.waitForTimeout(800);
+  check('android · tilt sigue bloqueando scroll tras arrastrar', (await busy(p2)) === '1' && (await activePose(p2)) === 'left', String(await busy(p2)));
+  await clickTilt(p2);
+  st = await tiltState(p2);
+  check('android · tilt se apaga', st?.state === 'off' && (await busy(p2)) === null, JSON.stringify(st));
+
+  await clickTilt(p2);
+  await p2.waitForTimeout(1300);
+  st = await tiltState(p2);
+  check('android · sin sensor → unavailable', st?.state === 'unavailable' && st.disabled, JSON.stringify(st));
+
+  const during = await touchDrag(p2, 110);
+  check('android · fallback arrastre', spread(during) > 30, JSON.stringify(during));
+  await p2.waitForTimeout(900);
+  check('android · avatar liberado tras arrastre', (await busy(p2)) === null, String(await busy(p2)));
+
+  await p2.evaluate(() => window.scrollTo(0, 300));
+  await p2.waitForTimeout(900);
+  const scrolled = await layers(p2);
+  check('android · fallback scroll', scrolled.some((l) => Math.abs(l.y) > 8), JSON.stringify(scrolled));
+  await ctx2.close();
 }
 
-async function runDesktopVideo() {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    colorScheme: 'light',
-    recordVideo: { dir: join(OUT, 'pw-raw'), size: { width: 1440, height: 900 } },
-  });
+async function runDesktop(browser) {
+  const size = { width: 1440, height: 900 };
+  const context = await browser.newContext({ viewport: size, colorScheme: 'light', recordVideo: { dir: RAW, size: { width: 1280, height: 800 } } });
   const page = await context.newPage();
-  await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
-  await page.waitForTimeout(900);
+  await open(page);
   await shot(page, 'desktop-hero');
+  await layoutChecks(page, 'desktop');
+  check('desktop · botón de inclinación oculto', (await tiltState(page))?.visible === false);
 
-  const before = await layerSample(page);
-  const box = await page.locator('[data-hero]').boundingBox();
-  if (box) {
-    await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.35);
-    await page.waitForTimeout(250);
-    await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.4);
-    await page.waitForTimeout(250);
-    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.55);
-    await page.waitForTimeout(250);
-    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.6);
-    await page.waitForTimeout(250);
-  }
-  const after = await layerSample(page);
-  const moved = after.some((l, i) => l.transform !== before[i]?.transform);
-  check('desktop · cursor mueve capas', moved, JSON.stringify({ before: before[1], after: after[1] }));
-
-  // Pose por cursor X
-  await page.mouse.move(40, 400);
-  await page.waitForTimeout(120);
-  let pose = await activePose(page);
-  check('desktop · cursor left pose', pose === 'left', pose ?? '');
-  await page.mouse.move(1400, 400);
-  await page.waitForTimeout(120);
-  pose = await activePose(page);
-  check('desktop · cursor right pose', pose === 'right', pose ?? '');
-
+  await page.mouse.move(720, 450);
+  await page.mouse.move(120, 250, { steps: 40 });
+  await page.waitForTimeout(600);
+  const l = await layers(page);
+  check('desktop · cursor mueve capas', spread(l) > 80, JSON.stringify(l));
+  check('desktop · cursor left pose', (await activePose(page)) === 'left');
   await shot(page, 'desktop-parallax');
+  await page.mouse.move(1340, 300, { steps: 50 });
+  await page.waitForTimeout(600);
+  check('desktop · cursor right pose', (await activePose(page)) === 'right');
+  await page.mouse.move(900, 750, { steps: 35 });
+  await page.mouse.move(720, 450, { steps: 35 });
+  await page.waitForTimeout(500);
   await context.close();
-  await browser.close();
-  claimVideo('desktop-parallax-cursor');
+  await saveVideo(page, 'desktop-parallax-cursor');
 }
 
-async function runIphoneSmoke() {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({
-    ...devices['iPhone 13'],
-    colorScheme: 'light',
-  });
-  const page = await context.newPage();
-  await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(700);
-  await shot(page, 'iphone-hero');
-
-  await clickTilt(page);
-  await emitOrientation(page, -22, 42);
-  await page.waitForTimeout(100);
-  const st = await tiltState(page);
-  // En emulación iPhone, requestPermission puede no existir → activo
-  const ok = st?.state === 'active' || st?.state === 'unavailable';
-  check('iphone · tilt responde click', ok, JSON.stringify(st));
-  if (st?.state === 'active') {
-    const pose = await activePose(page);
-    check('iphone · pose por gamma', pose === 'left', pose ?? '');
+async function runIphone(browser) {
+  for (const answer of ['granted', 'denied']) {
+    const context = await browser.newContext({ ...devices['iPhone 13'], colorScheme: 'light' });
+    await context.addInitScript((answer) => {
+      window.__permCalls = 0;
+      DeviceOrientationEvent.requestPermission = async () => {
+        window.__permCalls++;
+        return answer;
+      };
+    }, answer);
+    const page = await context.newPage();
+    await open(page);
+    if (answer === 'granted') {
+      await shot(page, 'iphone-hero');
+      await layoutChecks(page, 'iphone');
+    }
+    await clickTilt(page);
+    await emitOrientation(page, 0, 45);
+    await emitOrientation(page, -22, 45);
+    await page.waitForTimeout(500);
+    const st = await tiltState(page);
+    const calls = await page.evaluate(() => window.__permCalls);
+    check(`iphone ${answer} · pide permiso`, calls === 1, String(calls));
+    if (answer === 'granted') {
+      check('iphone · tilt activo', st?.state === 'active', JSON.stringify(st));
+      check('iphone · pose por gamma', (await activePose(page)) === 'left');
+      check('iphone · parallax', spread(await layers(page)) > 40);
+    } else {
+      check('iphone · permiso denegado → unavailable', st?.state === 'unavailable', JSON.stringify(st));
+    }
+    await context.close();
   }
 
-  const giant = await page.evaluate(() => {
-    const g = document.querySelector('.hero__title--giant');
-    if (!g) return null;
-    const r = g.getBoundingClientRect();
-    return { w: r.width, h: r.height, stacked: getComputedStyle(g.querySelector('span')).display === 'block' };
-  });
-  check('iphone · nombre gigante', !!giant && giant.h > 80 && giant.stacked, JSON.stringify(giant));
-
-  const mask = await page.evaluate(() => getComputedStyle(document.querySelector('.avatar__stage')).maskImage);
-  check('iphone · fade avatar', /linear-gradient/i.test(mask || ''), mask || '');
-
-  await context.close();
-  await browser.close();
+  const reduced = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
+  const page = await reduced.newPage();
+  await open(page);
+  await emitOrientation(page, 25, 60);
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await page.waitForTimeout(300);
+  const still = await page.evaluate(() => [...document.querySelectorAll('[data-depth]')].every((el) => getComputedStyle(el).transform === 'none'));
+  check('reduced · capas quietas', still);
+  check('reduced · sin botón de inclinación', (await tiltState(page))?.visible === false);
+  await reduced.close();
 }
 
-await runAndroidVideo();
-await runDesktopVideo();
-await runIphoneSmoke();
+for (const [name, run] of [['android', runAndroid], ['desktop', runDesktop], ['iphone', runIphone]]) {
+  const browser = await chromium.launch();
+  try {
+    await run(browser);
+  } catch (err) {
+    check(`${name} · ejecución`, false, String(err?.message ?? err));
+  } finally {
+    await browser.close().catch(() => undefined);
+  }
+}
 
+rmSync(RAW, { recursive: true, force: true });
 writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 2));
 console.log('\nResumen:', report.ok ? 'OK' : 'FALLÓ', `(${report.checks.filter((c) => c.pass).length}/${report.checks.length})`);
 process.exit(report.ok ? 0 : 1);
