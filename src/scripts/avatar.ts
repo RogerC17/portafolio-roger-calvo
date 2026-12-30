@@ -92,7 +92,8 @@ export function initAvatar() {
     if (near) {
       magnetOn = true;
       magnetHost.style.transition = 'transform 0.3s ease-out';
-      magnetHost.style.transform = `translate3d(${dx / 3}px, ${dy / 3}px, 0)`;
+      const lim = (v: number) => Math.max(-20, Math.min(20, v / 3));
+      magnetHost.style.transform = `translate3d(${lim(dx)}px, ${lim(dy)}px, 0)`;
     } else if (magnetOn) {
       magnetOn = false;
       magnetHost.style.transition = 'transform 0.6s ease-in-out';
@@ -133,7 +134,11 @@ export function initAvatar() {
     dragging = false;
     window.clearTimeout(releaseTimer);
     markBusy(true);
-    root.setPointerCapture?.(e.pointerId);
+    try {
+      root.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* puntero sintético o ya liberado */
+    }
   });
 
   root.addEventListener(
@@ -170,6 +175,18 @@ export function initAvatar() {
 
   root.addEventListener('pointerup', endDrag);
   root.addEventListener('pointercancel', endDrag);
+  root.addEventListener('lostpointercapture', (e) => {
+    if (e.target === root) endDrag(e);
+  });
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  window.addEventListener('blur', () => {
+    if (activePointer === null) return;
+    activePointer = null;
+    dragging = false;
+    markBusy(false);
+    setPose(tiltOn ? tiltPose : 'front');
+  });
 
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   if (hero) {

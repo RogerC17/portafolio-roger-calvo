@@ -28,11 +28,17 @@ export function initHeroParallax(): ParallaxApi | null {
     return api;
   }
 
-  const layers = [...stage.querySelectorAll<HTMLElement>('[data-depth]')].map((el) => ({
-    el,
-    depth: Number(el.dataset.depth) || 0,
-    key: el.hasAttribute('data-parallax-key'),
-  }));
+  const layers = [...stage.querySelectorAll<HTMLElement>('[data-depth]')].map((el) => {
+    // Una capa anidada solo suma la diferencia con su capa contenedora
+    const parent = el.parentElement?.closest<HTMLElement>('[data-depth]');
+    const depth = (Number(el.dataset.depth) || 0) - (Number(parent?.dataset.depth) || 0);
+    return {
+      el,
+      depth,
+      key: el.hasAttribute('data-parallax-key'),
+      max: Number(el.dataset.maxShift) || Infinity,
+    };
+  });
   const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   let range = 0;
@@ -53,11 +59,12 @@ export function initHeroParallax(): ParallaxApi | null {
   let visible = true;
 
   const apply = () => {
-    for (const { el, depth, key } of layers) {
-      const tx = current.x * range * depth;
-      const ty = current.y * range * 0.7 * depth;
-      const tz = key ? depth * 40 : 0;
-      const rot = key ? 1 : 0.3;
+    for (const { el, depth, key, max } of layers) {
+      const reach = Math.min(range * Math.abs(depth), max) * Math.sign(depth);
+      const tx = current.x * reach;
+      const ty = current.y * reach * 0.7;
+      const tz = key ? depth * 30 : 0;
+      const rot = key ? 0.8 : 0.3;
       const rx = -current.y * 10 * depth * rot;
       const ry = current.x * 12 * depth * rot;
       el.style.transform = `perspective(900px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;

@@ -26,10 +26,10 @@ const glyphsNear = [
 
 // Chips MattLogic alrededor del avatar, fuera de la cara
 const chips = [
-  { tone: 'mint', label: 'ML', x: 6, y: 30 },
-  { tone: 'violet', icon: 'diamond', x: 80, y: 16 },
-  { tone: 'violet', label: '</>', x: 6, y: 72 },
-  { tone: 'mint', icon: 'spark', x: 80, y: 68 },
+  { tone: 'mint', label: 'ML', side: 'left', y: 22 },
+  { tone: 'violet', icon: 'diamond', side: 'right', y: 14 },
+  { tone: 'violet', label: '</>', side: 'left', y: 76 },
+  { tone: 'mint', icon: 'spark', side: 'right', y: 78 },
 ] as const;
 ---
 
@@ -88,7 +88,7 @@ const chips = [
     <div class="hero__visual hero-enter hero-enter--avatar" style="--enter-delay: 600ms">
       <div class="hero__scene">
         <!-- Capa media: nombre gigante detrás del avatar -->
-        <div class="hero__name-layer" data-depth="-0.35" data-parallax-key aria-hidden="true">
+        <div class="hero__name-layer" data-depth="-0.35" data-parallax-key data-max-shift="24" aria-hidden="true">
           <p class="hero__title hero__title--giant">
             <span>Roger</span>
             <span>Calvo</span>
@@ -96,31 +96,30 @@ const chips = [
         </div>
 
         <!-- Avatar al frente. Parallax y GSAP en nodos distintos. -->
-        <div class="hero__avatar-layer" data-depth="0.6" data-parallax-key>
+        <div class="hero__avatar-layer" data-depth="0.6" data-parallax-key data-max-shift="36">
           <div class="hero__avatar-orbit" data-hero-avatar>
             <Avatar />
           </div>
-        </div>
-
-        <!-- Delante del avatar: chips MattLogic -->
-        <div class="hero__floaters" data-depth="1.1" data-parallax-key aria-hidden="true">
-          {
-            chips.map((c) => (
-              <span class={`hero__chip hero__chip--${c.tone}`} style={`left:${c.x}%;top:${c.y}%`}>
-                {'label' in c ? (
-                  c.label
-                ) : c.icon === 'diamond' ? (
-                  <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
-                    <path d="M8 1l7 7-7 7-7-7z" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
-                    <path d="M8 0l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />
-                  </svg>
-                )}
-              </span>
-            ))
-          }
+          <!-- Delante del avatar: chips MattLogic -->
+          <div class="hero__floaters" data-depth="0.85" data-parallax-key data-max-shift="16" aria-hidden="true">
+            {
+              chips.map((c) => (
+                <span class={`hero__chip hero__chip--${c.tone}`} style={`${c.side}:0;top:${c.y}%`}>
+                  {'label' in c ? (
+                    c.label
+                  ) : c.icon === 'diamond' ? (
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
+                      <path d="M8 1l7 7-7 7-7-7z" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
+                      <path d="M8 0l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />
+                    </svg>
+                  )}
+                </span>
+              ))
+            }
+          </div>
         </div>
       </div>
       <button type="button" class="hero__tilt pressable" data-tilt-toggle aria-pressed="false" data-tilt-state="off">
@@ -347,16 +346,16 @@ const chips = [
 
   .hero__floaters {
     position: absolute;
-    inset: 0 -8%;
+    inset: 0 -14%;
     z-index: 2;
     pointer-events: none;
   }
 
   .hero__chip {
     position: absolute;
-    min-width: 40px;
-    height: 34px;
-    padding: 0 0.7rem;
+    min-width: 38px;
+    height: 32px;
+    padding: 0 0.6rem;
     border-radius: 999px;
     font: 700 0.78rem var(--ml-font-code);
     letter-spacing: 0.04em;
@@ -512,7 +511,7 @@ const chips = [
     /* El nombre va arriba y el avatar solo tapa parte de la segunda línea */
     .hero__scene {
       --giant: clamp(3.6rem, 22vw, 6rem);
-      padding-top: calc(var(--giant) * 1.05);
+      padding-top: calc(var(--giant) * 1.3);
     }
 
     .hero__name-layer {
@@ -533,7 +532,7 @@ const chips = [
     }
 
     .hero__floaters {
-      inset: calc(var(--giant) * 1.05) 0 0;
+      inset: 0 -11%;
     }
   }
 
