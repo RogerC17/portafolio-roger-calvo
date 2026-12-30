@@ -12,7 +12,9 @@
     "astro": "astro",
     "test:pose": "node --experimental-strip-types scripts/check-pose.mjs",
     "test:avatar-mask": "node scripts/check-avatar-mask.mjs",
-    "test:qa-motion": "node scripts/qa-motion.mjs"
+    "test:qa-motion": "node scripts/qa-motion.mjs",
+    "test:qa-tilt": "node scripts/qa-tilt-hero.mjs",
+    "test:qa-hero-blockers": "node scripts/qa-hero-blockers.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",

@@ -1,5 +1,6 @@
 import { initTheme } from './theme';
 import { initHeader } from './header';
+import { initHeroParallax } from './hero-parallax';
 import { initAvatar } from './avatar';
 import { initHeroType } from './hero-type';
 import { initHeroDots } from './hero-dots';
@@ -12,6 +13,7 @@ function boot() {
   document.documentElement.classList.add('js');
   initTheme();
   initHeader();
+  initHeroParallax();
   initAvatar();
   initHeroType();
   initProjectsFilter();

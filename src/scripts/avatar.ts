@@ -1,4 +1,5 @@
 import { poseFromX, type Pose } from './pose';
+import { getParallaxApi } from './hero-parallax';
 
 export function initAvatar() {
   const root = document.querySelector<HTMLElement>('[data-avatar]');
@@ -28,6 +29,7 @@ export function initAvatar() {
   let releaseTimer = 0;
   let dragging = false;
   let scrollPoseLock = false;
+  let lastPointer = -Infinity;
 
   const setPose = (next: Pose) => {
     if (next === current) return;
@@ -54,9 +56,17 @@ export function initAvatar() {
     pendingX = null;
   };
 
-  const markBusy = (busy: boolean) => {
-    if (busy) document.documentElement.dataset.avatarBusy = '1';
+  // Arrastre e inclinación bloquean por separado la pose por scroll y la mirada
+  let dragBusy = false;
+  let tiltOn = false;
+  let tiltPose: Pose = 'front';
+  const syncBusy = () => {
+    if (dragBusy || tiltOn) document.documentElement.dataset.avatarBusy = '1';
     else delete document.documentElement.dataset.avatarBusy;
+  };
+  const markBusy = (busy: boolean) => {
+    dragBusy = busy;
+    syncBusy();
   };
 
   // Magnet (3D Jack) en el nodo interno: GSAP anima [data-hero-avatar] (respiración/paralaje)
@@ -82,7 +92,8 @@ export function initAvatar() {
     if (near) {
       magnetOn = true;
       magnetHost.style.transition = 'transform 0.3s ease-out';
-      magnetHost.style.transform = `translate3d(${dx / 3}px, ${dy / 3}px, 0)`;
+      const lim = (v: number) => Math.max(-20, Math.min(20, v / 3));
+      magnetHost.style.transform = `translate3d(${lim(dx)}px, ${lim(dy)}px, 0)`;
     } else if (magnetOn) {
       magnetOn = false;
       magnetHost.style.transition = 'transform 0.6s ease-in-out';
@@ -96,6 +107,7 @@ export function initAvatar() {
       'pointermove',
       (e) => {
         if (dragging || scrollPoseLock) return;
+        lastPointer = performance.now();
         pendingX = e.clientX / window.innerWidth;
         if (!raf) raf = requestAnimationFrame(flush);
         applyMagnet(e.clientX, e.clientY);
@@ -122,7 +134,11 @@ export function initAvatar() {
     dragging = false;
     window.clearTimeout(releaseTimer);
     markBusy(true);
-    root.setPointerCapture?.(e.pointerId);
+    try {
+      root.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* puntero sintético o ya liberado */
+    }
   });
 
   root.addEventListener(
@@ -148,7 +164,7 @@ export function initAvatar() {
     activePointer = null;
     if (dragging) {
       releaseTimer = window.setTimeout(() => {
-        setPose('front');
+        setPose(tiltOn ? tiltPose : 'front');
         markBusy(false);
         dragging = false;
       }, 600);
@@ -159,6 +175,18 @@ export function initAvatar() {
 
   root.addEventListener('pointerup', endDrag);
   root.addEventListener('pointercancel', endDrag);
+  root.addEventListener('lostpointercapture', (e) => {
+    if (e.target === root) endDrag(e);
+  });
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  window.addEventListener('blur', () => {
+    if (activePointer === null) return;
+    activePointer = null;
+    dragging = false;
+    markBusy(false);
+    setPose(tiltOn ? tiltPose : 'front');
+  });
 
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   if (hero) {
@@ -178,10 +206,11 @@ export function initAvatar() {
 
   window.addEventListener('avatar:glance', () => {
     if (dragging || document.documentElement.dataset.avatarBusy) return;
+    if (performance.now() - lastPointer < 4000) return;
     const side: Pose = Math.random() > 0.5 ? 'left' : 'right';
     setPose(side);
     window.setTimeout(() => {
-      if (!dragging) setPose('front');
+      if (!dragging && !document.documentElement.dataset.avatarBusy && performance.now() - lastPointer > 700) setPose('front');
     }, 700);
   });
 
@@ -202,31 +231,91 @@ export function initAvatar() {
 
   const tiltBtn = document.querySelector<HTMLButtonElement>('[data-tilt-toggle]');
   if (tiltBtn && typeof DeviceOrientationEvent !== 'undefined') {
-    let tiltOn = false;
-    tiltBtn.hidden = false;
-    tiltBtn.addEventListener('click', async () => {
-      const DOE = DeviceOrientationEvent as unknown as {
-        requestPermission?: () => Promise<PermissionState>;
-      };
-      if (typeof DOE.requestPermission === 'function') {
-        const state = await DOE.requestPermission();
-        if (state !== 'granted') return;
-      }
-      tiltOn = !tiltOn;
-      tiltBtn.setAttribute('aria-pressed', String(tiltOn));
-      tiltBtn.textContent = tiltOn ? 'Dejar de seguir inclinación' : 'Seguir inclinación';
-    });
+    type TiltUi = 'off' | 'active' | 'unavailable';
+    let gotOrientation = false;
+    let tiltWatchdog = 0;
+    const isIOS =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+    const setTiltUi = (state: TiltUi) => {
+      tiltBtn.dataset.ready = '1'; // CSS solo lo muestra en táctil
+      tiltBtn.disabled = state === 'unavailable';
+      tiltBtn.dataset.tiltState = state;
+      tiltBtn.setAttribute('aria-pressed', state === 'active' ? 'true' : 'false');
+      if (state === 'active') tiltBtn.textContent = 'Dejar de seguir inclinación';
+      else if (state === 'unavailable') tiltBtn.textContent = 'Inclinación no disponible';
+      else tiltBtn.textContent = 'Seguir inclinación';
+    };
+
+    const stopTilt = () => {
+      tiltOn = false;
+      tiltPose = 'front';
+      window.clearTimeout(tiltWatchdog);
+      syncBusy();
+      getParallaxApi()?.setEnabled(false);
+      setPose('front');
+    };
+
+    // Listener siempre en window (Android no usa requestPermission).
     window.addEventListener(
       'deviceorientation',
       (e) => {
-        if (!tiltOn || dragging) return;
+        // Algunos navegadores disparan el evento sin datos útiles
+        if (e.gamma == null && e.beta == null && e.alpha == null) return;
+        gotOrientation = true;
+        if (!tiltOn) return;
         const gamma = e.gamma ?? 0;
-        if (gamma < -12) setPose('left');
-        else if (gamma > 12) setPose('right');
-        else setPose('front');
+        const beta = e.beta ?? 45;
+        tiltPose = gamma < -10 ? 'left' : gamma > 10 ? 'right' : 'front';
+        if (!dragging) setPose(tiltPose);
+        getParallaxApi()?.setOrientation(gamma, beta);
       },
       { passive: true },
     );
+
+    setTiltUi('off');
+
+    tiltBtn.addEventListener('click', async () => {
+      if (tiltBtn.disabled) return;
+
+      if (tiltOn) {
+        stopTilt();
+        setTiltUi('off');
+        return;
+      }
+
+      // requestPermission solo en iOS; Android/Chrome no lo necesitan.
+      const DOE = DeviceOrientationEvent as unknown as {
+        requestPermission?: () => Promise<PermissionState>;
+      };
+      if (isIOS && typeof DOE.requestPermission === 'function') {
+        try {
+          const state = await DOE.requestPermission();
+          if (state !== 'granted') {
+            setTiltUi('unavailable');
+            return;
+          }
+        } catch {
+          setTiltUi('unavailable');
+          return;
+        }
+      }
+
+      tiltOn = true;
+      gotOrientation = false;
+      syncBusy();
+      getParallaxApi()?.setEnabled(true);
+      setTiltUi('active');
+
+      // Brave u otros pueden bloquear sensores: si no llega nada ~1 s → fallback
+      window.clearTimeout(tiltWatchdog);
+      tiltWatchdog = window.setTimeout(() => {
+        if (tiltOn && !gotOrientation) {
+          stopTilt();
+          setTiltUi('unavailable');
+        }
+      }, 1000);
+    });
   }
 }
