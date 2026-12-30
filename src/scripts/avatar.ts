@@ -29,6 +29,7 @@ export function initAvatar() {
   let releaseTimer = 0;
   let dragging = false;
   let scrollPoseLock = false;
+  let lastPointer = -Infinity;
 
   const setPose = (next: Pose) => {
     if (next === current) return;
@@ -105,6 +106,7 @@ export function initAvatar() {
       'pointermove',
       (e) => {
         if (dragging || scrollPoseLock) return;
+        lastPointer = performance.now();
         pendingX = e.clientX / window.innerWidth;
         if (!raf) raf = requestAnimationFrame(flush);
         applyMagnet(e.clientX, e.clientY);
@@ -187,10 +189,11 @@ export function initAvatar() {
 
   window.addEventListener('avatar:glance', () => {
     if (dragging || document.documentElement.dataset.avatarBusy) return;
+    if (performance.now() - lastPointer < 4000) return;
     const side: Pose = Math.random() > 0.5 ? 'left' : 'right';
     setPose(side);
     window.setTimeout(() => {
-      if (!dragging && !document.documentElement.dataset.avatarBusy) setPose('front');
+      if (!dragging && !document.documentElement.dataset.avatarBusy && performance.now() - lastPointer > 700) setPose('front');
     }, 700);
   });
 

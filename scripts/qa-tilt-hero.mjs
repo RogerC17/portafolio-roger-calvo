@@ -219,18 +219,30 @@ async function runDesktop(browser) {
   await layoutChecks(page, 'desktop');
   check('desktop · botón de inclinación oculto', (await tiltState(page))?.visible === false);
 
-  await page.mouse.move(720, 450);
-  await page.mouse.move(120, 250, { steps: 40 });
+  let cur = [720, 450];
+  await page.mouse.move(...cur);
+  const glide = async (to, ms = 800) => {
+    const from = cur;
+    const t0 = Date.now();
+    for (;;) {
+      const t = Math.min(1, (Date.now() - t0) / ms);
+      const e = t * t * (3 - 2 * t);
+      cur = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e];
+      await page.mouse.move(...cur);
+      if (t === 1) break;
+    }
+  };
+  await glide([120, 250]);
   await page.waitForTimeout(600);
   const l = await layers(page);
   check('desktop · cursor mueve capas', spread(l) > 80, JSON.stringify(l));
   check('desktop · cursor left pose', (await activePose(page)) === 'left');
   await shot(page, 'desktop-parallax');
-  await page.mouse.move(1340, 300, { steps: 50 });
+  await glide([1340, 300], 1100);
   await page.waitForTimeout(600);
   check('desktop · cursor right pose', (await activePose(page)) === 'right');
-  await page.mouse.move(900, 750, { steps: 35 });
-  await page.mouse.move(720, 450, { steps: 35 });
+  await glide([900, 750]);
+  await glide([720, 450]);
   await page.waitForTimeout(500);
   await context.close();
   await saveVideo(page, 'desktop-parallax-cursor');
