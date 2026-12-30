@@ -9,11 +9,11 @@
   --ml-purple-functional: #5146c8;
   --ml-white: #ffffff;
   --ml-border-color: #d9dfe9;
-  --ml-muted-light: #4b5568;
+  --ml-muted-light: #3f4b5c;
   --ml-surface-dark: #1a2436;
   --ml-border-dark: #2a3448;
   --ml-purple-light: #8e89ff;
-  --ml-muted-dark: #a7b0c0;
+  --ml-muted-dark: #b6bfce;
 
   --ml-bg: var(--ml-ice);
   --ml-surface: var(--ml-white);
@@ -74,7 +74,7 @@
     --ml-bg: #101827;
     --ml-surface: #1a2436;
     --ml-text: #f3f6fb;
-    --ml-text-muted: #a7b0c0;
+    --ml-text-muted: #b6bfce;
     --ml-border: #2a3448;
     --ml-accent: #8e89ff;
     --ml-link: #8e89ff;

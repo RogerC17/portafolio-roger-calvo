@@ -41,30 +41,30 @@ export const projects: Project[] = [
     featured: true,
     coverHue: '#53283C',
     context:
-      'Sitio público documentado en el README del repo: identidad y experiencia web para la marca de postres ¡Qué Merengón! en Manizales, con carta en COP y envío del pedido por WhatsApp.',
+      'Sitio público para la marca de postres ¡Qué Merengón! en Manizales: identidad, carta en pesos colombianos y pedido por WhatsApp.',
     process: [
-      'Estructura en cuatro secciones (`#sabores`, `#capas`, `#carta`, `#combo`) más nav y carrito lateral (`index.html`).',
-      'Interacciones en `src/main.js`: carrusel en arco con arrastre, flechas, puntos y autoplay; revelado circular de color; scroll de «Capas de felicidad»; tilt 3D en tarjetas; armador de combo y carrito.',
-      'Carta y precios en `src/data.js`; tokens de marca en `src/tokens.css`; empaquetado con Vite (`base: "./"`) para hosting estático.',
+      'Definí cuatro bloques principales — sabores, capas, carta y combo — con navegación y un carrito lateral.',
+      'Programé el carrusel en arco (arrastre, flechas, puntos y autoplay), el revelado de color, el scroll de «Capas de felicidad», el tilt 3D de las tarjetas y el armador de combo.',
+      'Separé la carta y los precios de la lógica de interacción, y empaqueté el sitio con Vite para publicarlo en hosting estático.',
     ],
     challenges: [
       {
-        challenge: 'Configurar el destino de WhatsApp sin hardcodear un número en el HTML.',
+        challenge: 'Dejar el número de WhatsApp configurable sin editar el marcado a mano.',
         resolution:
-          'El README indica cambiar `WHATSAPP_NUMBER` en `src/data.js` (formato internacional sin `+`). Si queda vacío, WhatsApp abre para elegir el chat.',
+          'El número se configura en un solo dato del proyecto (formato internacional sin +). Si queda vacío, WhatsApp abre para elegir el chat.',
       },
     ],
     outcome:
-      'Demo publicada en GitHub Pages con HTML, CSS y JavaScript (Vite), sin frameworks de UI.',
+      'Demo publicada en GitHub Pages con HTML, CSS y JavaScript (Vite), sin frameworks de interfaz.',
     learnings: [
-      'Separar carta (`data.js`) de interacciones (`main.js`) facilita actualizar precios sin tocar la lógica.',
-      '`base: "./"` en Vite permite servir `dist/` en Pages u otro host estático.',
+      'Separar la carta de las interacciones facilita actualizar precios sin tocar la lógica.',
+      'Un empaquetado relativo permite servir el mismo build en Pages u otro host estático.',
     ],
     shots: [
-      { src: 'que-merengon-1.webp', alt: 'Hero con carrusel en arco de sabores', caption: 'Hero · carrusel en arco (`#sabores`).' },
-      { src: 'que-merengon-2.webp', alt: 'Sección Capas de felicidad ligada al scroll', caption: 'Capas de felicidad · scroll (`#capas`).' },
-      { src: 'que-merengon-3.webp', alt: 'Tarjetas de la carta con efecto 3D', caption: 'La carta · tarjetas 3D (`#carta`).' },
-      { src: 'que-merengon-4.webp', alt: 'Armador de combo de tres sabores', caption: 'Arma tu combo (`#combo`).' },
+      { src: 'que-merengon-1.webp', alt: 'Hero con carrusel en arco de sabores', caption: 'Hero · carrusel en arco de sabores.' },
+      { src: 'que-merengon-2.webp', alt: 'Sección Capas de felicidad ligada al scroll', caption: 'Capas de felicidad · al hacer scroll.' },
+      { src: 'que-merengon-3.webp', alt: 'Tarjetas de la carta con efecto 3D', caption: 'La carta · tarjetas con efecto 3D.' },
+      { src: 'que-merengon-4.webp', alt: 'Armador de combo de tres sabores', caption: 'Arma tu combo de tres sabores.' },
     ],
   },
   {
@@ -80,23 +80,22 @@ export const projects: Project[] = [
     demo: 'https://rogerc17.github.io/eric-montiel-portafolio/',
     coverHue: '#1A2436',
     context:
-      'El `index.html` del repo lo presenta como propuesta visual para Eric Montiel, tatuador en Bogotá, con recorrido por el estudio y portafolio de obras en blackwork e ilustrativo.',
+      'Propuesta visual para Eric Montiel, tatuador en Bogotá: recorrido por el estudio y portafolio de obras en blackwork e ilustrativo.',
     process: [
-      'Sitio estático: `index.html`, `css/styles.css` y `js/`, sin bundler.',
-      'Secciones en el HTML: hero, recorrido por el estudio (`#recorrido`) con obras reales, portafolio (`#portafolio`) e Instagram `@ericxmontiel`, pasos y contacto.',
-      'Assets en WebP (`assets/obras`, `assets/recorrido`) con `loading="lazy"` fuera del hero.',
+      'Construí un sitio estático con HTML, CSS y JavaScript, sin empaquetador.',
+      'Organicé hero, recorrido por el estudio con obras reales, portafolio, Instagram del artista, pasos y contacto.',
+      'Optimicé las imágenes en WebP y cargué de forma diferida todo lo que no es el hero.',
     ],
     challenges: [
       {
         challenge: 'Mostrar un recorrido visual con varias obras sin un framework.',
         resolution:
-          'El recorrido y el portafolio viven en HTML/CSS/JS del propio repo, con imágenes WebP y secciones ancladas.',
+          'El recorrido y el portafolio viven en HTML, CSS y JavaScript del propio sitio, con imágenes WebP y secciones ancladas.',
       },
     ],
-    outcome:
-      'Demo pública en GitHub Pages (`has_pages` activo en el repositorio).',
+    outcome: 'Demo pública en GitHub Pages.',
     learnings: [
-      'Un portafolio de artista puede sostenerse en estáticos si la jerarquía de secciones y el peso de las imágenes están claros en el markup.',
+      'Un portafolio de artista puede sostenerse en estáticos si la jerarquía de secciones y el peso de las imágenes están claros.',
     ],
     shots: [
       { src: 'eric-montiel-1.webp', alt: 'Hero del portafolio de Eric Montiel', caption: 'Hero · «Del papel a la piel».' },
@@ -118,31 +117,31 @@ export const projects: Project[] = [
     demo: 'https://rogerc17.github.io/guia-cultural-ar-demo/',
     coverHue: '#726BFF',
     context:
-      'Descripción del repo: demo web de guía cultural en realidad aumentada, solo archivos estáticos. Incluye `audio/`, `avatars/`, `content/`, `targets/`, `qr/` y `objetivo.html`.',
+      'Demo web de una guía cultural en realidad aumentada, hecha solo con archivos estáticos: audio, avatares, contenido, marcadores y códigos QR.',
     process: [
-      'Entrada en `index.html` (app empaquetada en `assets/` con módulo que carga Three.js).',
-      '`objetivo.html` muestra la imagen objetivo AR de la Parroquia Inmaculada Concepción (Cajicá) desde `targets/`.',
-      'Despliegue estático en GitHub Pages (`.nojekyll`).',
+      'Monté la entrada de la experiencia y el módulo 3D con Three.js.',
+      'Añadí una página con la imagen objetivo de la Parroquia Inmaculada Concepción (Cajicá) para probar el marcador sin abrir la cámara.',
+      'Publiqué el conjunto en GitHub Pages como sitio estático.',
     ],
     challenges: [
       {
         challenge: 'La experiencia AR depende de cámara e imagen objetivo en el dispositivo.',
         resolution:
-          'El repo publica también `objetivo.html` con el target imprimible/visualizable sin abrir la cámara.',
+          'Hay una página aparte con el marcador imprimible o visualizable, para probarlo sin pedir permiso de cámara.',
       },
     ],
     outcome:
-      'Demo pública en Pages con recursos estáticos (audio, avatares, targets, QR).',
+      'Demo pública con recursos estáticos (audio, avatares, marcadores y QR).',
     learnings: [
-      'Separar la imagen objetivo (`objetivo.html`) de la app AR facilita probar el marcador sin permisos de cámara.',
+      'Separar la imagen objetivo de la app AR facilita probar el marcador sin permisos de cámara.',
     ],
     shots: [
-      { src: 'guia-cultural-ar-1.webp', alt: 'Pantalla principal de la demo AR con avatar', caption: 'Entrada de la demo (`index.html`).' },
-      { src: 'guia-cultural-ar-2.webp', alt: 'Imagen objetivo AR de la parroquia en Cajicá', caption: 'Imagen objetivo (`objetivo.html`).' },
+      { src: 'guia-cultural-ar-1.webp', alt: 'Pantalla principal de la demo AR con avatar', caption: 'Entrada de la demo.' },
+      { src: 'guia-cultural-ar-2.webp', alt: 'Imagen objetivo AR de la parroquia en Cajicá', caption: 'Imagen objetivo de la parroquia.' },
       {
         src: 'guia-cultural-ar-3.webp',
         alt: 'Demo AR tras pedir cámara: mensaje de permiso denegado',
-        caption: 'Estado sin cámara / permiso denegado.',
+        caption: 'Estado sin cámara o con permiso denegado.',
       },
     ],
   },
@@ -159,23 +158,23 @@ export const projects: Project[] = [
     demo: null,
     coverHue: '#8E89FF',
     context:
-      'Repo público descrito como portafolio digital de Alejandro Linares. `PRODUCT.md` fija stack Next.js (App Router), React, TypeScript y Tailwind, y el concepto «Archivo Vivo Digital». No hay URL de demo pública confirmada (`has_pages: false`).',
+      'Portafolio digital de Alejandro Linares sobre gobernanza digital, tecnología y liderazgo, planteado como un «archivo vivo digital» con Next.js, React, TypeScript y Tailwind. Aún no hay demo pública confirmada.',
     process: [
-      'App con `src/`, alias `@/*`, ESLint y scripts `dev` / `build` / `lint` en `package.json`.',
-      'Documentación de producto y diseño en `PRODUCT.md` y `DESIGN.md`; contenido previsto en `content/` y panel en `admin/`.',
-      'Dependencias declaradas: Next.js, React, Tailwind v4 y Framer Motion (según `package.json`).',
+      'Monté la app tipada con Next.js (App Router), React y Tailwind, con lint y scripts de desarrollo y build.',
+      'Documenté producto y diseño, y dejé preparado el contenido y un panel de administración.',
+      'Incluí motion con Framer Motion según el brief del propio proyecto.',
     ],
     challenges: [
       {
-        challenge: 'GitHub Pages del proyecto no está habilitado; la URL pública no está confirmada.',
+        challenge: 'Todavía no hay una URL pública estable del portafolio.',
         resolution:
           'Este caso enlaza solo el repositorio hasta que exista una demo publicada verificable.',
       },
     ],
     outcome:
-      'Código abierto del portafolio con stack tipado; sin demo pública en Pages al momento de documentarlo.',
+      'Código abierto del portafolio con stack tipado; sin demo pública al documentarlo.',
     learnings: [
-      'El brief del propio repo (`PRODUCT.md`) exige veracidad: no afirmar cargos, cifras ni demos que no estén en el origen.',
+      'El brief del proyecto pide veracidad: no afirmar cargos, cifras ni demos que no estén en el origen.',
     ],
     shots: [
       {

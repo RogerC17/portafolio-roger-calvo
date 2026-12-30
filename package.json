@@ -11,7 +11,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "test:pose": "node --experimental-strip-types scripts/check-pose.mjs",
-    "test:avatar-mask": "node scripts/check-avatar-mask.mjs"
+    "test:avatar-mask": "node scripts/check-avatar-mask.mjs",
+    "test:qa-motion": "node scripts/qa-motion.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",

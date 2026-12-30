@@ -244,7 +244,7 @@ const homeHref = base.endsWith('/') ? base : `${base}/`;
   .site-header__backdrop {
     position: absolute;
     inset: 0;
-    background: color-mix(in srgb, var(--ml-bg) 92%, transparent);
+    background: var(--ml-bg);
   }
 
   .site-header__panel {
@@ -255,6 +255,7 @@ const homeHref = base.endsWith('/') ? base : `${base}/`;
     gap: 2rem;
     min-height: 100%;
     padding: 5rem 1.5rem 2.5rem;
+    background: var(--ml-bg);
   }
 
   .site-header__drawer-clock {

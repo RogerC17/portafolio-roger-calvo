@@ -1,0 +1,4 @@
+# Dependencias opcionales para regenerar public/images/avatar/*
+Pillow>=10.0.0
+rembg[cpu]>=2.0.0
+onnxruntime>=1.16.0

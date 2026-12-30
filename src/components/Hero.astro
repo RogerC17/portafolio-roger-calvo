@@ -16,9 +16,11 @@ const home = base.endsWith('/') ? base : `${base}/`;
   <div class="container hero__grid">
     <div class="hero__copy">
       <p class="hero__eyebrow hero-enter" style="--enter-delay: 0ms">Bogotá · Colombia</p>
-      <h1 class="hero__title" data-hero-title>
-        <span class="hero-enter" style="--enter-delay: 150ms">Roger</span>
-        <span class="hero-enter" style="--enter-delay: 230ms">Calvo</span>
+      <h1 class="hero__title hero__title--brand">
+        <span class="hero__title-inner" data-hero-title>
+          <span class="hero-enter" style="--enter-delay: 150ms">Roger</span>
+          <span class="hero-enter" style="--enter-delay: 230ms">Calvo</span>
+        </span>
       </h1>
       <p class="hero__role hero-enter" style="--enter-delay: 350ms">{siteConfig.role}</p>
       <p class="hero__specialties hero-enter" style="--enter-delay: 350ms">
@@ -35,6 +37,10 @@ const home = base.endsWith('/') ? base : `${base}/`;
     </div>
 
     <div class="hero__visual hero-enter hero-enter--avatar" style="--enter-delay: 600ms" data-hero-avatar>
+      <p class="hero__title hero__title--giant" aria-hidden="true">
+        <span>Roger</span>
+        <span>Calvo</span>
+      </p>
       <Avatar />
       <button type="button" class="hero__tilt pressable" data-tilt-toggle hidden aria-pressed="false">
         Seguir inclinación
@@ -123,8 +129,59 @@ const home = base.endsWith('/') ? base : `${base}/`;
     z-index: 1;
     display: grid;
     grid-template-columns: 1.05fr 0.95fr;
+    grid-template-areas: 'copy visual';
     gap: clamp(2rem, 5vw, 4rem);
     align-items: center;
+  }
+
+  .hero__copy {
+    grid-area: copy;
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero__title {
+    margin: 0;
+    font-family: var(--ml-font-heading);
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    text-transform: uppercase;
+    line-height: 0.92;
+    pointer-events: none;
+  }
+
+  .hero__title--brand {
+    font-size: clamp(3.2rem, 10vw, 6.5rem);
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero__title-inner {
+    display: block;
+  }
+
+  .hero__title-inner > span {
+    display: block;
+  }
+
+  .hero__title--giant {
+    display: none;
+    margin: 0;
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    transform: translate(-50%, -50%);
+    width: 130%;
+    max-width: 16ch;
+    text-align: center;
+    font-size: clamp(3.8rem, 8.5vw, 6.4rem);
+    line-height: 0.86;
+    z-index: 0;
+    opacity: 0.94;
+  }
+
+  .hero__title--giant span {
+    display: block;
   }
 
   .hero__eyebrow {
@@ -132,20 +189,6 @@ const home = base.endsWith('/') ? base : `${base}/`;
     font-family: var(--ml-font-code);
     font-size: 0.85rem;
     color: var(--ml-text-muted);
-  }
-
-  .hero__title {
-    margin: 0;
-    font-family: var(--ml-font-heading);
-    font-size: clamp(3.2rem, 10vw, 6.5rem);
-    font-weight: 700;
-    line-height: 0.92;
-    letter-spacing: -0.05em;
-    text-transform: uppercase;
-  }
-
-  .hero__title span {
-    display: block;
   }
 
   .hero__role {
@@ -185,10 +228,17 @@ const home = base.endsWith('/') ? base : `${base}/`;
   }
 
   .hero__visual {
+    grid-area: visual;
     display: grid;
     place-items: center;
     position: relative;
-    z-index: 2;
+    z-index: 1;
+  }
+
+  @media (min-width: 901px) {
+    .hero__title--giant {
+      display: block;
+    }
   }
 
   .hero__tilt {
@@ -203,7 +253,7 @@ const home = base.endsWith('/') ? base : `${base}/`;
     cursor: pointer;
   }
 
-  /* Entrada CSS primer pintado (sin GSAP). Avatar LCP: solo Y. */
+  /* Entrada CSS primer pintado. Avatar: solo backwards (no pisa GSAP al terminar). */
   .hero-enter {
     animation: hero-rise 900ms var(--ml-ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) both;
     animation-delay: var(--enter-delay, 0ms);
@@ -212,6 +262,7 @@ const home = base.endsWith('/') ? base : `${base}/`;
   .hero-enter--avatar {
     animation-name: hero-rise-avatar;
     animation-duration: 900ms;
+    animation-fill-mode: backwards;
   }
 
   @keyframes hero-rise {
@@ -237,9 +288,13 @@ const home = base.endsWith('/') ? base : `${base}/`;
   @media (max-width: 900px) {
     .hero__grid {
       grid-template-columns: 1fr;
+      grid-template-areas:
+        'visual'
+        'copy';
       text-align: center;
       position: relative;
-      padding-top: clamp(3.5rem, 18vw, 5.5rem);
+      padding-top: clamp(1rem, 4vw, 2rem);
+      justify-items: center;
     }
 
     .hero__actions {
@@ -252,45 +307,48 @@ const home = base.endsWith('/') ? base : `${base}/`;
     }
 
     .hero__visual {
-      order: -1;
-      position: relative;
       z-index: 2;
-      margin-top: -1.5rem;
+      width: min(100%, 420px);
+      margin-inline: auto;
     }
 
-    /* Nombre gigante detrás del avatar (composición 3D Jack) */
     .hero__copy {
-      position: relative;
-      z-index: 1;
+      z-index: 3;
+      width: 100%;
     }
 
-    .hero__title {
+    /* Marca accesible fuera de flujo; gigante visual detrás del avatar */
+    .hero__title--brand {
       position: absolute;
-      left: 50%;
-      top: -0.2em;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .hero__title--giant {
+      display: block;
+      top: 42%;
       width: 100vw;
       max-width: 100vw;
-      transform: translateX(-50%);
-      z-index: 0;
       font-size: clamp(3.6rem, 21vw, 6rem);
-      pointer-events: none;
       line-height: 0.85;
-      text-align: center;
+      opacity: 0.95;
     }
 
-    .hero__title span {
+    .hero__title--giant span {
       display: inline;
       margin-inline: 0.08em;
-    }
-
-    .hero__eyebrow {
-      position: relative;
-      z-index: 2;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .hero-enter {
+    .hero-enter,
+    .hero-enter--avatar {
       animation: none;
       opacity: 1;
       transform: none;
