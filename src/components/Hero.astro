@@ -4,47 +4,94 @@ import Avatar from './Avatar.astro';
 
 const base = import.meta.env.BASE_URL;
 const home = base.endsWith('/') ? base : `${base}/`;
+
+const glyphsMid = ['</>', '{ }', '=>', '::', 'λ', '&&'];
+const glyphsFront = ['ML', '◆', '◈', '✦'];
 ---
 
 <section class="hero" id="inicio" data-hero>
-  <canvas class="hero__dots" data-hero-dots aria-hidden="true"></canvas>
-  <div class="hero__code" aria-hidden="true" data-hero-code></div>
-  <div class="hero__gridlines" aria-hidden="true"></div>
-  <div class="hero__glow" aria-hidden="true"></div>
-  <div class="hero__wash" aria-hidden="true"></div>
-
-  <div class="container hero__grid">
-    <div class="hero__copy">
-      <p class="hero__eyebrow hero-enter" style="--enter-delay: 0ms">Bogotá · Colombia</p>
-      <h1 class="hero__title hero__title--brand">
-        <span class="hero__title-inner" data-hero-title>
-          <span class="hero-enter" style="--enter-delay: 150ms">Roger</span>
-          <span class="hero-enter" style="--enter-delay: 230ms">Calvo</span>
-        </span>
-      </h1>
-      <p class="hero__role hero-enter" style="--enter-delay: 350ms">{siteConfig.role}</p>
-      <p class="hero__specialties hero-enter" style="--enter-delay: 350ms">
-        {siteConfig.specialties.join(' · ')}
-      </p>
-      <div class="hero__actions hero-enter" style="--enter-delay: 500ms">
-        <a class="btn pressable" href={`${home}#proyectos`}>Ver proyectos</a>
-        <a class="btn btn--ghost pressable" href={`${home}#contacto`}>Contacto</a>
-      </div>
-      <pre class="hero__terminal hero-enter" style="--enter-delay: 500ms" aria-label="Terminal de presentación" data-hero-type>
-        <code><span class="prompt">$</span> <span data-type-cmd></span>
-<span data-type-out></span></code>
-      </pre>
+  <div class="hero__parallax" data-parallax-stage>
+    <!-- Lejano: glow + rejilla -->
+    <div class="hero__layer hero__layer--far" data-depth="0.22" aria-hidden="true">
+      <div class="hero__glow"></div>
+      <div class="hero__gridlines"></div>
     </div>
 
-    <div class="hero__visual hero-enter hero-enter--avatar" style="--enter-delay: 600ms" data-hero-avatar>
-      <p class="hero__title hero__title--giant" aria-hidden="true">
+    <!-- Código tenue -->
+    <div class="hero__layer hero__layer--code" data-depth="0.4" aria-hidden="true">
+      <div class="hero__code" data-hero-code></div>
+    </div>
+
+    <!-- Partículas / puntos -->
+    <div class="hero__layer hero__layer--dots" data-depth="0.55" aria-hidden="true">
+      <canvas class="hero__dots" data-hero-dots></canvas>
+    </div>
+
+    <!-- Glifos de código (plano medio) -->
+    <div class="hero__layer hero__layer--glyphs" data-depth="0.7" aria-hidden="true">
+      {
+        glyphsMid.map((g, i) => (
+          <span class="hero__glyph" style={`--i:${i}`}>
+            {g}
+          </span>
+        ))
+      }
+    </div>
+
+    <!-- Nombre gigante (capa media-alta) -->
+    <div class="hero__layer hero__layer--name" data-depth="0.85" aria-hidden="true">
+      <p class="hero__title hero__title--giant">
         <span>Roger</span>
         <span>Calvo</span>
       </p>
-      <Avatar />
-      <button type="button" class="hero__tilt pressable" data-tilt-toggle hidden aria-pressed="false">
-        Seguir inclinación
-      </button>
+    </div>
+
+    <!-- Wash para legibilidad del copy -->
+    <div class="hero__wash" aria-hidden="true"></div>
+
+    <div class="container hero__grid">
+      <div class="hero__copy">
+        <p class="hero__eyebrow hero-enter" style="--enter-delay: 0ms">Bogotá · Colombia</p>
+        <h1 class="hero__title hero__title--brand">
+          <span class="hero__title-inner" data-hero-title>
+            <span class="hero-enter" style="--enter-delay: 150ms">Roger</span>
+            <span class="hero-enter" style="--enter-delay: 230ms">Calvo</span>
+          </span>
+        </h1>
+        <p class="hero__role hero-enter" style="--enter-delay: 350ms">{siteConfig.role}</p>
+        <p class="hero__specialties hero-enter" style="--enter-delay: 350ms">
+          {siteConfig.specialties.join(' · ')}
+        </p>
+        <div class="hero__actions hero-enter" style="--enter-delay: 500ms">
+          <a class="btn pressable" href={`${home}#proyectos`}>Ver proyectos</a>
+          <a class="btn btn--ghost pressable" href={`${home}#contacto`}>Contacto</a>
+        </div>
+        <pre class="hero__terminal hero-enter" style="--enter-delay: 500ms" aria-label="Terminal de presentación" data-hero-type>
+          <code><span class="prompt">$</span> <span data-type-cmd></span>
+<span data-type-out></span></code>
+        </pre>
+      </div>
+
+      <div class="hero__visual hero-enter hero-enter--avatar" style="--enter-delay: 600ms">
+        <!-- Parallax y GSAP en nodos distintos: no pelean por transform -->
+        <div class="hero__avatar-parallax" data-depth="1.05">
+          <div class="hero__avatar-orbit" data-hero-avatar>
+            <Avatar />
+            <div class="hero__floaters" data-depth="1.45" aria-hidden="true">
+              {
+                glyphsFront.map((g, i) => (
+                  <span class:list={['hero__chip', i % 2 === 0 ? 'hero__chip--mint' : 'hero__chip--violet']} style={`--i:${i}`}>
+                    {g}
+                  </span>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+        <button type="button" class="hero__tilt pressable" data-tilt-toggle aria-pressed="false" data-tilt-state="off">
+          Seguir inclinación
+        </button>
+      </div>
     </div>
   </div>
 </section>
@@ -59,18 +106,55 @@ const home = base.endsWith('/') ? base : `${base}/`;
     padding: clamp(2.5rem, 6vw, 5rem) 0;
     background: var(--ml-bg);
     color: var(--ml-text);
+    perspective: 1100px;
   }
 
-  .hero__dots,
-  .hero__code,
-  .hero__gridlines,
+  .hero__parallax {
+    position: relative;
+    width: 100%;
+    transform-style: preserve-3d;
+  }
+
+  .hero__layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .hero__layer--far {
+    z-index: 0;
+  }
+
+  .hero__layer--code {
+    z-index: 1;
+  }
+
+  .hero__layer--dots {
+    z-index: 2;
+  }
+
+  .hero__layer--glyphs {
+    z-index: 3;
+    display: grid;
+    place-items: center;
+  }
+
+  .hero__layer--name {
+    z-index: 4;
+    display: grid;
+    place-items: center;
+  }
+
   .hero__glow,
-  .hero__wash {
+  .hero__gridlines,
+  .hero__code,
+  .hero__dots {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    pointer-events: none;
   }
 
   .hero__code {
@@ -113,20 +197,45 @@ const home = base.endsWith('/') ? base : `${base}/`;
   }
 
   .hero__wash {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
     background:
       linear-gradient(90deg, color-mix(in srgb, var(--ml-bg) 88%, transparent), transparent 42%),
       linear-gradient(0deg, var(--ml-bg), transparent 38%);
   }
 
-  @media (max-width: 800px) {
-    .hero__gridlines {
-      display: none;
-    }
+  .hero__glyph {
+    position: absolute;
+    font-family: var(--ml-font-code);
+    font-size: clamp(0.85rem, 2.2vw, 1.15rem);
+    color: color-mix(in srgb, var(--ml-detail) 55%, transparent);
+    opacity: 0.7;
+    left: calc(12% + (var(--i) * 13%));
+    top: calc(18% + (var(--i) * 11%) % 60%);
+  }
+
+  .hero__title--giant {
+    margin: 0;
+    font-family: var(--ml-font-heading);
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    text-transform: uppercase;
+    line-height: 0.86;
+    text-align: center;
+    font-size: clamp(3.8rem, 8.5vw, 6.4rem);
+    color: color-mix(in srgb, var(--ml-text) 88%, transparent);
+    pointer-events: none;
+  }
+
+  .hero__title--giant span {
+    display: block;
   }
 
   .hero__grid {
     position: relative;
-    z-index: 1;
+    z-index: 6;
     display: grid;
     grid-template-columns: 1.05fr 0.95fr;
     grid-template-areas: 'copy visual';
@@ -140,20 +249,14 @@ const home = base.endsWith('/') ? base : `${base}/`;
     z-index: 2;
   }
 
-  .hero__title {
+  .hero__title--brand {
     margin: 0;
     font-family: var(--ml-font-heading);
+    font-size: clamp(3.2rem, 10vw, 6.5rem);
     font-weight: 700;
+    line-height: 0.92;
     letter-spacing: -0.05em;
     text-transform: uppercase;
-    line-height: 0.92;
-    pointer-events: none;
-  }
-
-  .hero__title--brand {
-    font-size: clamp(3.2rem, 10vw, 6.5rem);
-    position: relative;
-    z-index: 2;
   }
 
   .hero__title-inner {
@@ -161,26 +264,6 @@ const home = base.endsWith('/') ? base : `${base}/`;
   }
 
   .hero__title-inner > span {
-    display: block;
-  }
-
-  .hero__title--giant {
-    display: none;
-    margin: 0;
-    position: absolute;
-    left: 50%;
-    top: 46%;
-    transform: translate(-50%, -50%);
-    width: 130%;
-    max-width: 16ch;
-    text-align: center;
-    font-size: clamp(3.8rem, 8.5vw, 6.4rem);
-    line-height: 0.86;
-    z-index: 0;
-    opacity: 0.94;
-  }
-
-  .hero__title--giant span {
     display: block;
   }
 
@@ -235,10 +318,55 @@ const home = base.endsWith('/') ? base : `${base}/`;
     z-index: 1;
   }
 
-  @media (min-width: 901px) {
-    .hero__title--giant {
-      display: block;
-    }
+  .hero__avatar-parallax {
+    position: relative;
+    width: min(100%, 420px);
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .hero__avatar-orbit {
+    position: relative;
+    width: 100%;
+    transform-style: preserve-3d;
+  }
+
+  .hero__floaters {
+    position: absolute;
+    inset: 8% 0 18%;
+    pointer-events: none;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .hero__chip {
+    position: absolute;
+    min-width: 44px;
+    min-height: 36px;
+    padding: 0.35rem 0.65rem;
+    border-radius: 999px;
+    font: 700 0.78rem var(--ml-font-code);
+    letter-spacing: 0.04em;
+    display: grid;
+    place-items: center;
+    backdrop-filter: blur(6px);
+  }
+
+  .hero__chip--mint {
+    color: var(--ml-navy);
+    background: color-mix(in srgb, var(--ml-mint) 82%, white);
+    border: 1px solid color-mix(in srgb, var(--ml-mint) 70%, transparent);
+    left: calc(4% + var(--i) * 18%);
+    top: calc(12% + var(--i) * 16%);
+  }
+
+  .hero__chip--violet {
+    color: var(--ml-ice);
+    background: color-mix(in srgb, var(--ml-purple) 78%, var(--ml-navy));
+    border: 1px solid color-mix(in srgb, var(--ml-purple-light, #8e89ff) 55%, transparent);
+    right: calc(2% + var(--i) * 10%);
+    left: auto;
+    top: calc(28% + var(--i) * 14%);
   }
 
   .hero__tilt {
@@ -251,9 +379,31 @@ const home = base.endsWith('/') ? base : `${base}/`;
     color: var(--ml-text-muted);
     font: 500 0.8rem var(--ml-font-body);
     cursor: pointer;
+    position: relative;
+    z-index: 3;
   }
 
-  /* Entrada CSS primer pintado. Avatar: solo backwards (no pisa GSAP al terminar). */
+  /* Escritorio: el parallax va con el cursor; el botón solo aplica en táctil */
+  @media (hover: hover) and (pointer: fine) {
+    .hero__tilt {
+      display: none !important;
+    }
+  }
+
+  .hero__tilt[data-tilt-state='active'] {
+    color: var(--ml-navy);
+    background: color-mix(in srgb, var(--ml-mint) 75%, white);
+    border-color: transparent;
+  }
+
+  .hero__tilt[data-tilt-state='unavailable'] {
+    opacity: 0.75;
+  }
+
+  .hero__tilt[hidden] {
+    display: none !important;
+  }
+
   .hero-enter {
     animation: hero-rise 900ms var(--ml-ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) both;
     animation-delay: var(--enter-delay, 0ms);
@@ -285,6 +435,18 @@ const home = base.endsWith('/') ? base : `${base}/`;
     }
   }
 
+  @media (max-width: 800px) {
+    .hero__gridlines {
+      display: none;
+    }
+
+    .hero__wash {
+      background:
+        linear-gradient(180deg, transparent 42%, color-mix(in srgb, var(--ml-bg) 82%, transparent) 62%, var(--ml-bg) 100%),
+        linear-gradient(0deg, var(--ml-bg), transparent 28%);
+    }
+  }
+
   @media (max-width: 900px) {
     .hero__grid {
       grid-template-columns: 1fr;
@@ -292,7 +454,6 @@ const home = base.endsWith('/') ? base : `${base}/`;
         'visual'
         'copy';
       text-align: center;
-      position: relative;
       padding-top: clamp(1rem, 4vw, 2rem);
       justify-items: center;
     }
@@ -317,7 +478,6 @@ const home = base.endsWith('/') ? base : `${base}/`;
       width: 100%;
     }
 
-    /* Marca accesible fuera de flujo; gigante visual detrás del avatar */
     .hero__title--brand {
       position: absolute;
       width: 1px;
@@ -330,19 +490,22 @@ const home = base.endsWith('/') ? base : `${base}/`;
       border: 0;
     }
 
-    .hero__title--giant {
-      display: block;
-      top: 42%;
-      width: 100vw;
-      max-width: 100vw;
-      font-size: clamp(3.6rem, 21vw, 6rem);
-      line-height: 0.85;
-      opacity: 0.95;
+    .hero__layer--name {
+      top: 4%;
+      bottom: 42%;
+      align-items: start;
+      padding-top: 6vh;
     }
 
-    .hero__title--giant span {
-      display: inline;
-      margin-inline: 0.08em;
+    .hero__title--giant {
+      font-size: clamp(3.1rem, 18vw, 5.2rem);
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      color: color-mix(in srgb, var(--ml-text) 78%, transparent);
+      text-shadow:
+        0 0 28px var(--ml-bg),
+        0 0 2px var(--ml-bg),
+        0 1px 0 color-mix(in srgb, var(--ml-bg) 80%, transparent);
     }
   }
 
@@ -352,6 +515,13 @@ const home = base.endsWith('/') ? base : `${base}/`;
       animation: none;
       opacity: 1;
       transform: none;
+    }
+
+    .hero__layer,
+    .hero__avatar-parallax,
+    .hero__floaters {
+      will-change: auto;
+      transform: none !important;
     }
   }
 </style>

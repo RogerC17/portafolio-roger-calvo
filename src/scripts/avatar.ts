@@ -1,4 +1,5 @@
 import { poseFromX, type Pose } from './pose';
+import { getParallaxApi } from './hero-parallax';
 
 export function initAvatar() {
   const root = document.querySelector<HTMLElement>('[data-avatar]');
@@ -201,32 +202,96 @@ export function initAvatar() {
   });
 
   const tiltBtn = document.querySelector<HTMLButtonElement>('[data-tilt-toggle]');
+  if (tiltBtn && typeof DeviceOrientationEvent === 'undefined') {
+    tiltBtn.hidden = true;
+  }
   if (tiltBtn && typeof DeviceOrientationEvent !== 'undefined') {
+    type TiltUi = 'off' | 'active' | 'unavailable';
     let tiltOn = false;
-    tiltBtn.hidden = false;
-    tiltBtn.addEventListener('click', async () => {
-      const DOE = DeviceOrientationEvent as unknown as {
-        requestPermission?: () => Promise<PermissionState>;
-      };
-      if (typeof DOE.requestPermission === 'function') {
-        const state = await DOE.requestPermission();
-        if (state !== 'granted') return;
-      }
-      tiltOn = !tiltOn;
-      tiltBtn.setAttribute('aria-pressed', String(tiltOn));
-      tiltBtn.textContent = tiltOn ? 'Dejar de seguir inclinación' : 'Seguir inclinación';
-    });
+    let gotOrientation = false;
+    let tiltWatchdog = 0;
+    const isIOS =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+    const setTiltUi = (state: TiltUi) => {
+      tiltBtn.hidden = false; // visible en táctil (CSS lo oculta en pointer fine)
+      tiltBtn.disabled = state === 'unavailable';
+      tiltBtn.dataset.tiltState = state;
+      tiltBtn.setAttribute('aria-pressed', state === 'active' ? 'true' : 'false');
+      if (state === 'active') tiltBtn.textContent = 'Dejar de seguir inclinación';
+      else if (state === 'unavailable') tiltBtn.textContent = 'Inclinación no disponible';
+      else tiltBtn.textContent = 'Seguir inclinación';
+    };
+
+    const stopTilt = () => {
+      tiltOn = false;
+      window.clearTimeout(tiltWatchdog);
+      markBusy(false);
+      getParallaxApi()?.setEnabled(false);
+      setPose('front');
+    };
+
+    // Listener siempre en window (Android no usa requestPermission).
     window.addEventListener(
       'deviceorientation',
       (e) => {
+        // Algunos navegadores disparan el evento sin datos útiles
+        if (e.gamma == null && e.beta == null && e.alpha == null) return;
+        gotOrientation = true;
         if (!tiltOn || dragging) return;
         const gamma = e.gamma ?? 0;
-        if (gamma < -12) setPose('left');
-        else if (gamma > 12) setPose('right');
+        const beta = e.beta ?? 45;
+        if (gamma < -10) setPose('left');
+        else if (gamma > 10) setPose('right');
         else setPose('front');
+        getParallaxApi()?.setOrientation(gamma, beta);
       },
       { passive: true },
     );
+
+    setTiltUi('off');
+
+    tiltBtn.addEventListener('click', async () => {
+      if (tiltBtn.disabled) return;
+
+      if (tiltOn) {
+        stopTilt();
+        setTiltUi('off');
+        return;
+      }
+
+      // requestPermission solo en iOS; Android/Chrome no lo necesitan.
+      const DOE = DeviceOrientationEvent as unknown as {
+        requestPermission?: () => Promise<PermissionState>;
+      };
+      if (isIOS && typeof DOE.requestPermission === 'function') {
+        try {
+          const state = await DOE.requestPermission();
+          if (state !== 'granted') {
+            setTiltUi('unavailable');
+            return;
+          }
+        } catch {
+          setTiltUi('unavailable');
+          return;
+        }
+      }
+
+      tiltOn = true;
+      gotOrientation = false;
+      markBusy(true);
+      getParallaxApi()?.setEnabled(true);
+      setTiltUi('active');
+
+      // Brave u otros pueden bloquear sensores: si no llega nada ~1.2 s → fallback
+      window.clearTimeout(tiltWatchdog);
+      tiltWatchdog = window.setTimeout(() => {
+        if (tiltOn && !gotOrientation) {
+          stopTilt();
+          setTiltUi('unavailable');
+        }
+      }, 1200);
+    });
   }
 }

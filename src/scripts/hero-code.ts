@@ -56,7 +56,16 @@ export function initHeroCode() {
       @media (max-width: 800px) {
         [data-hero-code] {
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          opacity: 0.1;
+          opacity: 0.055;
+          /* Hueco detrás del bloque de texto (mitad inferior) */
+          mask-image:
+            radial-gradient(ellipse 95% 55% at 50% 78%, transparent 0 42%, #000 78%),
+            linear-gradient(180deg, #000 38%, transparent 92%);
+          mask-composite: intersect;
+          -webkit-mask-image:
+            radial-gradient(ellipse 95% 55% at 50% 78%, transparent 0 42%, #000 78%),
+            linear-gradient(180deg, #000 38%, transparent 92%);
+          -webkit-mask-composite: source-in;
         }
       }
     `;
